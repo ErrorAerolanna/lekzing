@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>LEKZING เหล็กซิ่ง</title>
+<meta name="description" content="เกมแข่งรถของเล่นแปลงร่างเป็นหุ่นยนต์ เล่นบนมือถือและคอมพิวเตอร์">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#05080c">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="LEKZING">
+<link rel="stylesheet" href="lib/font.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="hud" hidden>
+  <div id="pad" aria-hidden="true"></div>
+  <div id="rank"><b id="pos">1</b><span>/<i id="field">4</i></span><em id="lap">รอบ 1/3</em><time id="time">0:00.00</time></div>
+  <div id="guide" hidden><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 4 42 28H31v16H17V28H6z"/></svg><span id="guideT">กลับเส้นทาง</span></div>
+  <canvas id="map" width="240" height="170" aria-hidden="true"></canvas>
+  <button id="pause" aria-label="หยุดพัก"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3v14H7zM14 5h3v14h-3z"/></svg></button>
+  <div id="pop" aria-live="polite"></div>
+  <div id="stats"><div id="kmh"><b id="spd">0</b><span>กม./ชม.</span></div><div class="bar hp"><i id="hp"></i></div><div class="bar en"><i id="en"></i></div></div>
+  <div id="stick" aria-hidden="true"><i id="knob"></i></div>
+  <button id="bU" class="act" hidden><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 40C6 24 18 8 42 6c-8 5-12 9-14 14 5-2 9-2 12-1-9 3-14 8-17 14 4-1 7-1 9 0-8 2-15 4-24 7z"/></svg><span>ไม้ตาย</span></button>
+  <button id="bS" class="act"><svg viewBox="0 0 48 48" aria-hidden="true"><path id="skillIcon" d=""/></svg><span id="skillName">สกิล</span></button>
+  <button id="bD" class="act"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 34c10 6 24 4 30-8l5 3 1-15-13 7 4 2c-5 8-15 11-25 7z"/></svg><span>ดริฟต์</span></button>
+  <button id="bT" class="act"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 5l6 5v7l8 3v13l-5 2v-9l-4-1v18h-4V32h-2v11h-4V25l-4 1v9l-5-2V20l8-3v-7z"/></svg><span>แปลงร่าง</span></button>
+</div>
+<div id="cine" aria-hidden="true" hidden><i></i><i></i><p id="ultName"><small>วายุเหิน</small>พายุผ่าฟ้า</p></div>
+<main id="menu">
+  <h1><span>เหล็กซิ่ง</span>LEKZING</h1>
+  <div id="pick" role="group" aria-label="เลือกรถ"></div>
+  <p id="what"></p>
+  <button id="start" class="go" disabled><span id="startT">กำลังโหลด</span><i id="load"></i></button>
+  <div class="row side"><button id="set">ตั้งค่า</button><button id="install2" hidden>ติดตั้งลงเครื่อง</button><button id="quit">ออกจากเกม</button></div>
+  <div class="how touch"><p><b>ลากนิ้วฝั่งซ้าย</b> เลี้ยว รถเร่งเอง</p><p><b>ดริฟต์</b> กดค้างตอนเข้าโค้ง ปล่อยแล้วพุ่ง</p></div>
+  <div class="how keys"><p><kbd>←</kbd> <kbd>→</kbd> เลี้ยว รถเร่งเอง</p><p><kbd>Shift</kbd> ดริฟต์ ปล่อยแล้วพุ่ง</p><p><kbd>J</kbd> สกิล</p><p><kbd>Space</kbd> แปลงร่าง</p><p><kbd>L</kbd> ไม้ตาย เมื่อพลังเต็ม</p></div>
+</main>
+<section id="sheet" hidden aria-labelledby="sheetT">
+  <h2 id="sheetT">หยุดพัก</h2><ul id="laps"></ul>
+  <button id="resume" class="go">แข่งต่อ</button>
+  <div class="row"><button id="again">เริ่มใหม่</button><button id="garage">เปลี่ยนรถ</button><button id="set2">ตั้งค่า</button><button id="quit2">ออกจากเกม</button></div>
+</section>
+<section id="settings" class="over" role="dialog" aria-modal="true" aria-labelledby="setT" hidden>
+  <div class="box"><h2 id="setT">ตั้งค่า</h2>
+  <div class="opts">
+    <div><span id="l1">คุณภาพภาพ</span><button id="qual" aria-describedby="l1"></button></div>
+    <div><span id="l2">มุมกล้อง</span><button id="cam" aria-describedby="l2"></button></div>
+    <div id="rowSens"><span id="l3">ความไวพวงมาลัย</span><button id="sens" aria-describedby="l3"></button></div>
+    <div><span id="l4">เสียงรถและเอฟเฟกต์</span><button id="snd" aria-describedby="l4"></button></div>
+    <div><span id="l5">เพลง</span><button id="mus" aria-describedby="l5"></button></div>
+    <div id="rowVib"><span id="l6">สั่น</span><button id="vib" aria-describedby="l6"></button></div>
+    <div id="rowFull"><span id="l7">เต็มจอ</span><button id="full" aria-describedby="l7"></button></div>
+  </div>
+  <div class="row"><button id="done" class="on">เสร็จแล้ว</button><button id="install" hidden>ติดตั้งลงเครื่อง</button><button id="quit3">ออกจากเกม</button></div></div>
+</section>
+<section id="tip" class="over" role="dialog" aria-modal="true" aria-labelledby="tipT" hidden><div class="box"><h2 id="tipT">ติดตั้งบน iPhone</h2><ol><li>แตะปุ่มแชร์ของ Safari</li><li>เลือก “เพิ่มไปยังหน้าจอโฮม”</li><li>เปิดเกมจากไอคอนบนหน้าจอโฮม เกมจะเต็มจอ</li></ol><div class="row"><button id="tipOk" class="on">เข้าใจแล้ว</button></div></div></section>
+<section id="bye" class="over" hidden><div class="box"><h2>แล้วเจอกันใหม่</h2><p id="byeT"></p><div class="row"><button id="stay" class="on">กลับเข้าเกม</button></div></div></section>
+<p id="fail" role="alert" hidden></p>
+<script src="lib/three.min.js"></script>
+<script src="core.js"></script><script src="track.js"></script><script src="view.js"></script><script src="city.js"></script><script src="models.js"></script><script src="fx.js"></script><script src="sound.js"></script><script src="moves.js"></script><script src="game.js"></script><script src="app.js"></script>
+</body>
+</html>
