@@ -26,12 +26,12 @@ $('stay').onclick = () => { leaving = false; $('bye').hidden = true; toMenu(); }
 $('quit').onclick = $('quit2').onclick = $('quit3').onclick = leave;
 
 // ---- settings ------------------------------------------------------------------------------------
-const HELP = ['ขับเอง', 'ช่วยนิดหน่อย', 'ช่วยเต็มที่'], CTL = ['ปุ่มซ้ายขวา', 'ลากนิ้ว', 'เอียงเครื่อง']; let assist = store.get('assist', 2), ctl = store.get('ctl', 0); LAPS = store.get('laps', 5);
+const HELP = ['ขับเอง', 'ช่วยนิดหน่อย', 'ช่วยเต็มที่'], CTL = ['ปุ่มซ้ายขวา', 'ลากนิ้ว', 'เอียงเครื่อง']; let assist = store.get('assist', 2), ctl = store.get('ctl', 0); LAPS = store.get('laps2', 3);
 // tilt: how far the right-hand edge of the screen points down, whichever way the phone is held
 let tilt = null; function askTilt() { if (ctl === 2 && tilt === null) window.DeviceOrientationEvent?.requestPermission?.().catch(() => {}); }
 addEventListener('deviceorientation', e => { if (e.beta === null) return; const b = e.beta * Math.PI / 180, g = e.gamma * Math.PI / 180, x = Math.cos(b) * Math.sin(g), y = Math.sin(b), a = ((screen.orientation?.angle ?? window.orientation ?? 0) + 360) % 360; tilt = Math.asin(clamp(a === 90 ? y : a === 270 ? -y : a === 180 ? -x : x, -1, 1)) * 180 / Math.PI; });
 const tiltSteer = () => { const t = tilt || 0, m = Math.abs(t); return Math.sign(t) * clamp((m - 2.5) / [30, 22, 15][sens], 0, 1); };
-const LAPN = [3, 5, 10]; $('lapPick').replaceChildren(...LAPN.map(n => { const b = document.createElement('button'); b.textContent = n; b.setAttribute('aria-label', n + ' รอบ'); b.setAttribute('aria-pressed', n === LAPS); b.onclick = () => { LAPS = n; store.set('laps', n); for (const o of $('lapPick').children) o.setAttribute('aria-pressed', o === b); }; return b; }));
+const LAPN = [3, 5, 10]; $('lapPick').replaceChildren(...LAPN.map(n => { const b = document.createElement('button'); b.textContent = n; b.setAttribute('aria-label', n + ' รอบ'); b.setAttribute('aria-pressed', n === LAPS); b.onclick = () => { LAPS = n; store.set('laps2', n); for (const o of $('lapPick').children) o.setAttribute('aria-pressed', o === b); }; return b; }));
 const onoff = v => v ? 'เปิด' : 'ปิด', SENS = ['น้อย', 'ปกติ', 'มาก']; let sens = store.get('sens', 1), vib = store.get('vib', true); const reach = () => [78, 56, 40][sens];
 let openedBy = null; function openSettings(e) { openedBy = e?.currentTarget; paintSettings(); $('settings').hidden = false; syncBack(); $('done').focus({ preventScroll: true }); }
 function closeSettings() { $('settings').hidden = true; syncBack(); openedBy?.focus?.({ preventScroll: true }); }

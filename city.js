@@ -47,7 +47,7 @@ async function buildCity() {
     s.vertexShader = 'varying vec3 vW;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vW = (modelMatrix * vec4(position, 1.)).xyz;');
     s.fragmentShader = `uniform sampler2D ma, mb, ml, grunge, refl; uniform float pulse, power; uniform vec2 res; varying vec3 vW; float M_, R_, E_; vec3 gr; vec2 bump;
       float edge(float d){ float w = max(fwidth(d) * .75, .02); return smoothstep(.5 - w, .5 + w, d); }\n` + s.fragmentShader
-      .replace('#include <map_fragment>', `vec2 bu = vec2((vW.x + 156.) / 312., (vW.z + 104.) / 208.); vec3 a = texture2D(ma, bu).rgb, b = texture2D(mb, bu).rgb; gr = texture2D(grunge, vW.xz * .035).rgb * .5 + texture2D(grunge, vW.zx * .17).rgb * .5;
+      .replace('#include <map_fragment>', `vec2 bu = vec2((vW.x + 216.) / 432., (vW.z + 144.) / 288.); vec3 a = texture2D(ma, bu).rgb, b = texture2D(mb, bu).rgb; gr = texture2D(grunge, vW.xz * .035).rgb * .5 + texture2D(grunge, vW.zx * .17).rgb * .5;
         float tr = edge(a.r), au = edge(a.g), sk = edge(a.b), le = edge(b.r), ln = smoothstep(.3, .7, b.b); float rim = clamp(1. - abs(a.r - .5) * 5., 0., 1.);
         vec2 gx = vec2(dFdx(a.r), dFdy(a.r)); vec3 wx = dFdx(vW), wz = dFdy(vW); float det = wx.x * wz.z - wx.z * wz.x; bump = det == 0. ? vec2(0.) : vec2(gx.x * wz.z - gx.y * wx.z, gx.y * wx.x - gx.x * wz.x) / det; bump = clamp(bump * .10, -.35, .35) * (1. - ln * .8);
         vec3 base = mix(vec3(.010, .020, .028), vec3(.016, .048, .060), tr); base = mix(base, vec3(.013, .015, .019), ln * .85); base *= .75 + gr.g * .5; float tire = ln * smoothstep(.45, .7, gr.r) * .5;
@@ -61,8 +61,8 @@ async function buildCity() {
         vec3 bk = texture2D(ml, bu).rgb; bk = bk * bk * ${info.boardMax.toFixed(3)}; irradiance = bk * PI * mix(.22, 1., shade); float open = clamp(dot(bk, vec3(.4, .5, .3)) * 3.5 + .15, 0., 1.);
         vec3 ibl = getIBLRadiance( geometryViewDir, geometryNormal, material.roughness ); ${TIER ? `vec2 sp = gl_FragCoord.xy / res; sp.y = 1. - sp.y; vec2 o2 = (viewMatrix * vec4(bump.x, 0., bump.y, 0.)).xy * .12 + (gr.rb - .5) * .006; float sm = material.roughness * .012; vec3 rf = vec3(0.); for (int i = 0; i < 5; i++) { float q = float(i) - 2.; rf += min(texture2D(refl, sp + o2 + vec2(q * sm * .35, q * sm)).rgb, vec3(9.)); } radiance += mix(rf / 5., ibl * open, clamp(material.roughness * 1.5 - .25, 0., .8));` : 'radiance += ibl * open;'}`);
   };
-  const board = new THREE.Mesh(new THREE.PlaneGeometry(312, 208).rotateX(-Math.PI / 2), boardMat); board.receiveShadow = true; scene.add(board); mirrorOff.push(board);
-  const rimMat = new THREE.MeshStandardMaterial({ color: 0x1a2a30, roughness: .5, envMapIntensity: .5 }), rim = new THREE.Mesh(new THREE.BoxGeometry(312.6, 1.6, 208.6), rimMat); rim.position.y = -.86; scene.add(rim); mirrorOff.push(rim);
+  const board = new THREE.Mesh(new THREE.PlaneGeometry(432, 288).rotateX(-Math.PI / 2), boardMat); board.receiveShadow = true; scene.add(board); mirrorOff.push(board);
+  const rimMat = new THREE.MeshStandardMaterial({ color: 0x1a2a30, roughness: .5, envMapIntensity: .5 }), rim = new THREE.Mesh(new THREE.BoxGeometry(432.6, 1.6, 288.6), rimMat); rim.position.y = -.86; scene.add(rim); mirrorOff.push(rim);
 
   // the room: one photograph wrapped on simple walls, looked up by direction from where it was taken
   const dm = new THREE.ShaderMaterial({ side: THREE.DoubleSide, depthWrite: true, uniforms: { t: { value: dome } }, vertexShader: 'varying vec3 d; void main(){ d = position - vec3(0., 30., 0.); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: `uniform sampler2D t; varying vec3 d; void main(){ vec3 n = normalize(d); vec2 u = vec2(.5 + atan(n.x, -n.z) / 6.2831853, acos(clamp(n.y, -1., 1.)) / 3.14159265); vec3 c = textureLod(t, u, 0.).rgb; c = c * c * ${(info.domeMax * 1.7).toFixed(3)}; gl_FragColor = vec4(c, 1.); }` });
@@ -76,7 +76,7 @@ async function buildCity() {
 
   for (const o of info.solids) Track.solid(o);
   // light on the course, read back so moving things sit in the same light as the city
-  const cv = document.createElement('canvas'); cv.width = 156; cv.height = 104; const cx = cv.getContext('2d', { willReadFrequently: true }); cx.drawImage(light.image, 0, 0, 156, 104); const px = cx.getImageData(0, 0, 156, 104).data;
-  const probe = (x, z, out) => { const i = clamp(Math.round((x + 156) / 2), 0, 155), j = clamp(Math.round((z + 104) / 2), 0, 103), k = (j * 156 + i) * 4, m = info.boardMax / 65025; return out.setRGB(px[k] ** 2 * m, px[k + 1] ** 2 * m, px[k + 2] ** 2 * m); };
+  const cv = document.createElement('canvas'); cv.width = 216; cv.height = 144; const cx = cv.getContext('2d', { willReadFrequently: true }); cx.drawImage(light.image, 0, 0, 216, 144); const px = cx.getImageData(0, 0, 216, 144).data;
+  const probe = (x, z, out) => { const i = clamp(Math.round((x + 216) / 2), 0, 215), j = clamp(Math.round((z + 144) / 2), 0, 143), k = (j * 216 + i) * 4, m = info.boardMax / 65025; return out.setRGB(px[k] ** 2 * m, px[k + 1] ** 2 * m, px[k + 2] ** 2 * m); };
   return { root, board, probe, update(dt, t) { PULSE.value = t; rotor.rotation.z -= dt * 13; } };
 }

@@ -7,15 +7,16 @@ const wrapA = a => Math.atan2(Math.sin(a), Math.cos(a));
 
 const HALF = 8;                 // half the road width
 const Track = (() => {
-  const pts = [[-108,72],[-56,75],[4,75],[66,73],[114,58],[124,18],[94,-6],[50,0],[20,-20],[34,-54],[2,-80],[-50,-78],[-80,-50],[-62,-14],[-88,14],[-128,4],[-140,42]];
-  const curve = new THREE.CatmullRomCurve3(pts.map(p => V3(p[0], 0, p[1])), true, 'centripetal');
-  let q = curve.getSpacedPoints(650).slice(0, 650);
+  const pts = [[-150,104],[-80,108],[0,108],[80,106],[146,97],[182,62],[170,20],[128,8],[88,28],[46,42],[10,26],[10,-10],[46,-30],[92,-34],[142,-34],[178,-56],[178,-92],[142,-115],[80,-118],[20,-114],[-30,-114],[-60,-88],[-58,-50],[-42,-12],[-60,24],[-100,32],[-126,4],[-118,-38],[-126,-82],[-160,-98],[-188,-68],[-190,-10],[-190,48],[-182,86]];
+  const DESK = [212, 141];     // half the playable desk
+  const curve = new THREE.CatmullRomCurve3(pts.map(p => V3(p[0], 0, p[1])), true, 'centripetal'), NP = Math.round(curve.getLength() / 1.16);
+  let q = curve.getSpacedPoints(NP).slice(0, NP);
   for (let pass = 0; pass < 3; pass++) q = q.map((_, i) => {   // round off tight kinks
     const a = V3(0, 0, 0);
-    for (let k = -7; k <= 7; k++) a.add(q[(i + k + 650) % 650]);
+    for (let k = -7; k <= 7; k++) a.add(q[(i + k + NP) % NP]);
     return a.multiplyScalar(1 / 15);
   });
-  const N = 650, x = [], z = [], hd = [], k = [];
+  const N = NP, x = [], z = [], hd = [], k = [];
   let L = 0; const s = [];
   for (let i = 0; i < N; i++) { s.push(L); L += q[i].distanceTo(q[(i + 1) % N]); x.push(q[i].x); z.push(q[i].z); }
   for (let i = 0; i < N; i++) { const a = q[(i + N - 1) % N], b = q[(i + 1) % N]; hd.push(Math.atan2(b.x - a.x, b.z - a.z)); }
@@ -38,17 +39,17 @@ const Track = (() => {
     return { i: b, s: T.mod(s[b] + dx * Math.sin(h) + dz * Math.cos(h)), d: -dx * Math.cos(h) + dz * Math.sin(h), h, k: k[b] };
   };
   // the deck: a graphics card you climb on to, drive along, and leap off
-  const up = near(26, -34), cliff = near(-34, -80), DECK = 7, ease = u => u * u * (3 - 2 * u);
-  T.up = up; T.cliff = cliff; T.deck = DECK; T.start = near(-86, 74); T.gaps = [];
+  const up = near(122, -117), cliff = near(26, -114), DECK = 7, ease = u => u * u * (3 - 2 * u);
+  T.up = up; T.cliff = cliff; T.deck = DECK; T.start = near(-112, 107); T.gaps = [];
   T.height = v => { v = T.mod(v); if (v < up || v >= cliff) return 0; return DECK * ease(Math.min(1, (v - up) / 30)) + (v > cliff - 9 ? 1.4 * ((v - cliff + 9) / 9) ** 2 : 0); };
-  T.pads = [[near(-30, 75), 0], [near(122, 40), 5], [near(-10, -80), 0], [near(-74, 2), -4]];
+  T.pads = [[near(-20, 108), 0], [near(150, 13), -4], [near(110, -34), 0], [near(60, -117), 0], [near(-104, 30), 4], [near(-190, 0), 0]];
   // open ground: how far a car may wander from the racing line on each side before it reaches
   // the desk edge or the part of the desk that belongs to another stretch of the course
   const raw = [-1, 1].map(sd => T.x.map((_, i) => {
     let d = 9;
     for (; d < 12.5; d++) {
       const px = x[i] - Math.cos(hd[i]) * sd * (d + 1), pz = z[i] + Math.sin(hd[i]) * sd * (d + 1);
-      if (Math.abs(px) > 152 || Math.abs(pz) > 101) break;
+      if (Math.abs(px) > DESK[0] || Math.abs(pz) > DESK[1]) break;
       let bad = false;
       for (let j = 0; j < N && !bad; j += 2) { const o = Math.min((j - i + N) % N, (i - j + N) % N), e = Math.hypot(x[j] - px, z[j] - pz); if (o > 14 ? e < d + 4 : o > 3 && e < d * .93) bad = true; }
       if (bad) break;

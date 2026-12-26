@@ -51,7 +51,8 @@ function renderMirror() {
 }
 let still = false; function renderFrame() {
   if (still) return;
-  renderer.info.reset(); if (TIER && boardMat && tickN++ % mirrorEvery === 0) renderMirror(); renderer.setRenderTarget(hdr); renderer.clear(); renderer.render(scene, camera); const n = TIER === 2 ? 6 : 5;
+  renderer.info.reset(); if (TIER && boardMat && tickN++ % mirrorEvery === 0) renderMirror(); if (TIER < 2) mirrorFar.forEach(m => m.visible = Math.hypot(m.userData.x - camera.position.x, m.userData.z - camera.position.z) < m.userData.r + (TIER ? 125 : 90));   // the far side of the city is left out on phones
+  renderer.setRenderTarget(hdr); renderer.clear(); renderer.render(scene, camera); const n = TIER === 2 ? 6 : 5;
   let src = hdr; for (let i = 0; i < n; i++) { down.uniforms.t.value = src.texture; down.uniforms.px.value.set(1 / src.width, 1 / src.height); down.uniforms.first.value = i ? 0 : 1; blit(down, chain[i]); src = chain[i]; }
   renderer.autoClear = false; for (let i = n - 1; i > 0; i--) { up.uniforms.t.value = chain[i].texture; up.uniforms.px.value.set(1 / chain[i].width, 1 / chain[i].height); up.uniforms.k.value = .95; blit(up, chain[i - 1]); } renderer.autoClear = true;
   film.uniforms.t.value = hdr.texture; film.uniforms.glow.value = chain[0].texture; blit(film, null);
