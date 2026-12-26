@@ -14,16 +14,18 @@
 <body>
 <div id="hud" hidden>
   <div id="pad" aria-hidden="true"></div>
-  <div id="rank"><b id="pos">1</b><span>/<i id="field">4</i></span><em id="lap">รอบ 1/3</em><time id="time">0:00.00</time></div>
+  <div id="rank"><b id="pos">1</b><span>/<i id="field">4</i></span><em><small>รอบ</small> <b id="lap">1/5</b></em><time id="time">0:00.00</time></div>
   <div id="guide" hidden><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 4 42 28H31v16H17V28H6z"/></svg><span id="guideT">กลับเส้นทาง</span></div>
   <canvas id="map" width="240" height="170" aria-hidden="true"></canvas>
   <button id="pause" aria-label="หยุดพัก"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3v14H7zM14 5h3v14h-3z"/></svg></button>
   <div id="pop" aria-live="polite"></div>
   <div id="stats"><div id="kmh"><b id="spd">0</b><span>กม./ชม.</span></div><div class="bar hp"><i id="hp"></i></div><div class="bar en"><i id="en"></i></div></div>
   <div id="stick" aria-hidden="true"><i id="knob"></i></div>
+  <div id="arrows" aria-hidden="true"><i id="aL"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M31 6 11 24l20 18z"/></svg></i><i id="aR"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M31 6 11 24l20 18z"/></svg></i></div>
   <button id="bU" class="act" hidden><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 40C6 24 18 8 42 6c-8 5-12 9-14 14 5-2 9-2 12-1-9 3-14 8-17 14 4-1 7-1 9 0-8 2-15 4-24 7z"/></svg><span>ไม้ตาย</span></button>
   <button id="bS" class="act"><svg viewBox="0 0 48 48" aria-hidden="true"><path id="skillIcon" d=""/></svg><span id="skillName">สกิล</span></button>
   <button id="bD" class="act"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 34c10 6 24 4 30-8l5 3 1-15-13 7 4 2c-5 8-15 11-25 7z"/></svg><span>ดริฟต์</span></button>
+  <button id="bB" class="act"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill-rule="evenodd" d="M24 11a13 13 0 1 0 0 26 13 13 0 0 0 0-26zm0 4a9 9 0 1 1 0 18 9 9 0 0 1 0-18zM22.200 17.500h3.600v8h-3.600zM22.200 27.200h3.600v3.400h-3.600zM8.500 11l3 2.600a16 16 0 0 0 0 20.800L8.500 37a20 20 0 0 1 0-26zM39.500 11l-3 2.600a16 16 0 0 1 0 20.800l3 2.600a20 20 0 0 0 0-26z"/></svg><span>เบรก</span></button>
   <button id="bT" class="act"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 5l6 5v7l8 3v13l-5 2v-9l-4-1v18h-4V32h-2v11h-4V25l-4 1v9l-5-2V20l8-3v-7z"/></svg><span>แปลงร่าง</span></button>
 </div>
 <div id="cine" aria-hidden="true" hidden><i></i><i></i><p id="ultName"><small>วายุเหิน</small>พายุผ่าฟ้า</p></div>
@@ -31,10 +33,11 @@
   <h1><span>เหล็กซิ่ง</span>LEKZING</h1>
   <div id="pick" role="group" aria-label="เลือกรถ"></div>
   <p id="what"></p>
+  <div id="lapRow"><span id="lapL">จำนวนรอบ</span><div id="lapPick" role="group" aria-labelledby="lapL"></div></div>
   <button id="start" class="go" disabled><span id="startT">กำลังโหลด</span><i id="load"></i></button>
   <div class="row side"><button id="set">ตั้งค่า</button><button id="install2" hidden>ติดตั้งลงเครื่อง</button><button id="quit">ออกจากเกม</button></div>
-  <div class="how touch"><p><b>ลากนิ้วฝั่งซ้าย</b> เลี้ยว รถเร่งเอง</p><p><b>ดริฟต์</b> กดค้างตอนเข้าโค้ง ปล่อยแล้วพุ่ง</p></div>
-  <div class="how keys"><p><kbd>←</kbd> <kbd>→</kbd> เลี้ยว รถเร่งเอง</p><p><kbd>Shift</kbd> ดริฟต์ ปล่อยแล้วพุ่ง</p><p><kbd>J</kbd> สกิล</p><p><kbd>Space</kbd> แปลงร่าง</p><p><kbd>L</kbd> ไม้ตาย เมื่อพลังเต็ม</p></div>
+  <div class="how touch"><p><b>ลูกศรซ้ายขวา</b> เปลี่ยนเลน รถเร่งและเกาะถนนเอง</p><p><b>เบรก</b> กดค้างเพื่อชะลอ</p><p><b>ดริฟต์</b> กดค้างตอนเข้าโค้ง ปล่อยแล้วพุ่ง</p></div>
+  <div class="how keys"><p><kbd>←</kbd> <kbd>→</kbd> เลี้ยว รถเร่งเอง</p><p><kbd>↓</kbd> เบรก</p><p><kbd>Shift</kbd> ดริฟต์ ปล่อยแล้วพุ่ง</p><p><kbd>J</kbd> สกิล</p><p><kbd>Space</kbd> แปลงร่าง</p><p><kbd>L</kbd> ไม้ตาย เมื่อพลังเต็ม</p></div>
 </main>
 <section id="sheet" hidden aria-labelledby="sheetT">
   <h2 id="sheetT">หยุดพัก</h2><ul id="laps"></ul>
@@ -44,9 +47,11 @@
 <section id="settings" class="over" role="dialog" aria-modal="true" aria-labelledby="setT" hidden>
   <div class="box"><h2 id="setT">ตั้งค่า</h2>
   <div class="opts">
+    <div><span id="l8">ช่วยคุมรถ</span><button id="help" aria-describedby="l8"></button></div>
+    <div id="rowCtl"><span id="l9">วิธีเลี้ยว</span><button id="ctl" aria-describedby="l9"></button></div>
     <div><span id="l1">คุณภาพภาพ</span><button id="qual" aria-describedby="l1"></button></div>
     <div><span id="l2">มุมกล้อง</span><button id="cam" aria-describedby="l2"></button></div>
-    <div id="rowSens"><span id="l3">ความไวพวงมาลัย</span><button id="sens" aria-describedby="l3"></button></div>
+    <div id="rowSens"><span id="l3">ความไวการเลี้ยว</span><button id="sens" aria-describedby="l3"></button></div>
     <div><span id="l4">เสียงรถและเอฟเฟกต์</span><button id="snd" aria-describedby="l4"></button></div>
     <div><span id="l5">เพลง</span><button id="mus" aria-describedby="l5"></button></div>
     <div id="rowVib"><span id="l6">สั่น</span><button id="vib" aria-describedby="l6"></button></div>

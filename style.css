@@ -50,3 +50,15 @@ h1{font:italic 700 clamp(50px,9vw,112px)/.86 var(--f);letter-spacing:-.02em}h1 s
 .over{position:fixed;inset:0;display:grid;align-items:center;background:#060b10;overflow:auto;touch-action:pan-y;padding:max(16px,env(safe-area-inset-top)) max(7vw,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(7vw,env(safe-area-inset-left))}.box{display:grid;gap:16px;width:100%;max-width:760px}.box *{touch-action:pan-y}.box p,.box ol{font-size:18px;color:#c8d8d7}.box ol{padding-left:1.3em;display:grid;gap:6px}
 .opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));column-gap:28px}.opts div{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;border-bottom:1px solid #ffffff1f}.opts button{min-width:116px;min-height:44px;padding:0 14px;font-weight:700;color:var(--wind)}.opts button:hover{background:#ffffff2b}
 @media (max-height:430px){.side{margin-top:8px}.row button{min-height:44px;padding:0 14px;font-size:15px}.over h2{font-size:30px}.box{gap:10px}.opts div{min-height:50px}.opts button{min-height:44px}}
+
+/* steering arrows, brake, lap count */
+#arrows{position:absolute;left:var(--l);bottom:calc(var(--b) + 4px);display:flex;gap:14px;pointer-events:none}#arrows i{width:92px;height:92px;display:grid;place-items:center;border-radius:50%;background:#081012a8;box-shadow:inset 0 0 0 1.5px #cfeee655;transition:scale .08s,background .1s}#arrows svg{width:44%;fill:var(--ice);translate:-3px 0}#aR svg{scale:-1 1;translate:3px 0}#arrows .dn{scale:.93;background:#5cffd050}
+body:not([data-ctl="1"]) #stick,body[data-ctl="1"] #arrows,body[data-ctl="2"] #arrows{display:none}
+#bB{--s:78px;right:calc(var(--r) + 204px);bottom:var(--b)}#bB svg{fill:var(--hot);width:52%}#bB.dn{background:#ff6a3c50}
+#rank em{line-height:1;white-space:nowrap}#rank em b{grid-row:auto;font:italic 700 24px/1 var(--f)}#rank em small{font-size:14px;color:#b9cfce}
+#lapRow{display:flex;align-items:center;gap:12px;margin:0 0 14px;font-weight:700;font-size:15px}#lapPick{display:flex;gap:6px}#lapPick button{min-width:52px;min-height:44px;font-weight:700;font-size:17px;background:#0b1418c0}#lapPick button[aria-pressed=true]{background:var(--ice);color:#04080c}
+@media (hover:hover) and (pointer:fine){#arrows{display:none}#bB{right:calc(var(--r) + 256px);bottom:calc(var(--b) + 22px)}}
+@media (max-height:430px){#bB{--s:72px;right:calc(var(--r) + 184px)}#arrows i{width:84px;height:84px}#what{min-height:0}#lapRow{margin:0 0 8px}#lapPick button{min-height:38px;min-width:48px}.side{margin-top:6px}}
+@media (max-aspect-ratio:1/1){#arrows{gap:8px}#arrows i{width:72px;height:88px;border-radius:36px}#bB{right:calc(var(--r) + 118px);bottom:calc(var(--b) + 88px)}#bU{right:calc(var(--r) + 60px);bottom:calc(var(--b) + 206px)}#stick{bottom:calc(var(--b) + 20px)}}
+@media (min-aspect-ratio:1/1) and (max-width:760px){#stats{width:120px;left:46%}}
+@media (hover:hover) and (pointer:fine) and (max-height:860px) and (min-height:431px){h1{font-size:72px}.keys{grid-template-columns:auto auto;justify-content:start;column-gap:22px}.how{margin-top:14px}}

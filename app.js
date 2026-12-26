@@ -26,16 +26,24 @@ $('stay').onclick = () => { leaving = false; $('bye').hidden = true; toMenu(); }
 $('quit').onclick = $('quit2').onclick = $('quit3').onclick = leave;
 
 // ---- settings ------------------------------------------------------------------------------------
+const HELP = ['ขับเอง', 'ช่วยนิดหน่อย', 'ช่วยเต็มที่'], CTL = ['ปุ่มซ้ายขวา', 'ลากนิ้ว', 'เอียงเครื่อง']; let assist = store.get('assist', 2), ctl = store.get('ctl', 0); LAPS = store.get('laps', 5);
+// tilt: how far the right-hand edge of the screen points down, whichever way the phone is held
+let tilt = null; function askTilt() { if (ctl === 2 && tilt === null) window.DeviceOrientationEvent?.requestPermission?.().catch(() => {}); }
+addEventListener('deviceorientation', e => { if (e.beta === null) return; const b = e.beta * Math.PI / 180, g = e.gamma * Math.PI / 180, x = Math.cos(b) * Math.sin(g), y = Math.sin(b), a = ((screen.orientation?.angle ?? window.orientation ?? 0) + 360) % 360; tilt = Math.asin(clamp(a === 90 ? y : a === 270 ? -y : a === 180 ? -x : x, -1, 1)) * 180 / Math.PI; });
+const tiltSteer = () => { const t = tilt || 0, m = Math.abs(t); return Math.sign(t) * clamp((m - 2.5) / [30, 22, 15][sens], 0, 1); };
+const LAPN = [3, 5, 10]; $('lapPick').replaceChildren(...LAPN.map(n => { const b = document.createElement('button'); b.textContent = n; b.setAttribute('aria-label', n + ' รอบ'); b.setAttribute('aria-pressed', n === LAPS); b.onclick = () => { LAPS = n; store.set('laps', n); for (const o of $('lapPick').children) o.setAttribute('aria-pressed', o === b); }; return b; }));
 const onoff = v => v ? 'เปิด' : 'ปิด', SENS = ['น้อย', 'ปกติ', 'มาก']; let sens = store.get('sens', 1), vib = store.get('vib', true); const reach = () => [78, 56, 40][sens];
 let openedBy = null; function openSettings(e) { openedBy = e?.currentTarget; paintSettings(); $('settings').hidden = false; syncBack(); $('done').focus({ preventScroll: true }); }
 function closeSettings() { $('settings').hidden = true; syncBack(); openedBy?.focus?.({ preventScroll: true }); }
 function paintSettings() {
   $('cam').textContent = CAMS[camMode]; $('snd').textContent = onoff(snd.on); $('mus').textContent = onoff(snd.music); $('qual').textContent = quality < 0 ? 'อัตโนมัติ' : QN[quality]; $('sens').textContent = SENS[sens]; $('vib').textContent = onoff(vib);
-  $('full').textContent = onoff(!!document.fullscreenElement); $('rowFull').hidden = !canFull; $('rowVib').hidden = !navigator.vibrate || !touchy; $('rowSens').hidden = !touchy;
+  $('help').textContent = HELP[assist]; $('ctl').textContent = CTL[ctl]; $('rowCtl').hidden = !touchy; document.body.dataset.ctl = ctl; $('full').textContent = onoff(!!document.fullscreenElement); $('rowFull').hidden = !canFull; $('rowVib').hidden = !navigator.vibrate || !touchy; $('rowSens').hidden = false;
   $('install').hidden = !hosted || standalone || !(asked || apple); $('install2').hidden = $('install').hidden;
 }
 $('set').onclick = $('set2').onclick = openSettings; $('done').onclick = closeSettings;
 $('sens').onclick = () => { sens = (sens + 1) % 3; store.set('sens', sens); paintSettings(); };
+$('help').onclick = () => { assist = (assist + 2) % 3; store.set('assist', assist); paintSettings(); };
+$('ctl').onclick = () => { ctl = (ctl + 1) % 3; store.set('ctl', ctl); askTilt(); paintSettings(); };
 $('vib').onclick = () => { vib = !vib; store.set('vib', vib); buzz(40); paintSettings(); };
 $('full').onclick = () => { if (document.fullscreenElement) { leaving = true; wantFull = false; document.exitFullscreen().finally(() => leaving = false); } else { wantFull = true; enterFull(); } store.set('full', wantFull); };
 addEventListener('keydown', e => { if (e.code === 'Escape' && !$('settings').hidden) { e.stopImmediatePropagation(); closeSettings(); } }, true);
@@ -46,3 +54,4 @@ $('install').onclick = $('install2').onclick = async () => { if (asked) { asked.
 
 // ---- keep a copy on the device, once the game itself has finished loading ------------------------------------
 if (hosted && 'serviceWorker' in navigator) (function wait() { if (state === 'load') return setTimeout(wait, 1000); navigator.serviceWorker.register('sw.js').catch(() => {}); })();
+paintSettings();
