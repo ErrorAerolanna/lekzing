@@ -201,7 +201,7 @@ function strike(t, dmg, from, kind, o = {}) {
   if (t.safe > 0 || t.wreck > 0 || t.done || state !== 'race' || t.cloak > 0) return false; const foul = mine(t) && (from ? from !== t : o.world); if (foul && from && !trapHit && !(from.lic > me.t)) { if (!DIFF || !mayHit(from)) return false; letHit(from, 1); } const p = pos(t, 1), near = away(t, me) < 90;
   if (t.dodge > 0 && !o.big) { if (mine(t) && clock - (t.dodgeAt || -9) > .3) { t.dodgeAt = clock; dodged('หลบพ้น!'); } return false; }
   if (t.shield > 0) { t.shield = 0; t.safe = .8; ringOn(t, 5, HDR(0xffffff, 1.6)); sparkle(p, 26, t, ICE); if (near) mine(t) ? clang(1) : heard(t, () => clang(1)); if (mine(t)) { pop('กันไว้ได้'); quake(.3); combo('กันได้'); } if (t.id === 'hemant' && from && from !== t && !o.back) later(.15, () => fireIce(t, from)); return false; }
-  const plate = has(t, 'arm') && !(t.full > 0) && !o.big, tough = plate || t.full > 0 && !o.big; if (tough) dmg *= .35; if (foul) { dmg *= lvl([.5, .7, 1]); me.energy = Math.min(FULL, me.energy + lvl([14, 10, 7])); } if (t.robotT > 0 && !o.big) dmg *= .45; t.hp -= dmg / t.def * (from ? from.pow : 1); if (from) { t.last = from; t.shoved = clock; }
+  const plate = has(t, 'arm') && !(t.full > 0) && !o.big, tough = plate || t.full > 0 && !o.big; if (tough) dmg *= .35; if (foul) { dmg *= lvl([.5, .7, 1]); me.energy = Math.min(FULL, me.energy + lvl([14, 10, 7])); } if (t.robotT > 0 && !o.big) dmg *= .45; t.hp -= dmg / t.def * (from ? from.pow : 1) * (from && mine(from) && isFoe(t) ? 1.35 : 1); if (from) { t.last = from; t.shoved = clock; }
   if (from && mine(from)) { stop(.045); quake(.4); crashSound(.7); buzz(40); gain(16); me.hits++; count2('hit'); combo(kind || 'โจมตี'); cutLine(p, 9, rnd(1), HDR(0xffffff, 1.6), .22); } else if (near && !mine(t)) heard(t, () => crashSound(.7));
   sparkle(p, 30, t); light(p, 0xffa050, 160, 9); if (near) shock(p, .7);
   if (mine(t)) { hurtV = 1; quake(.7); crashSound(.9); buzz(90); me.combo = foul ? me.combo * lvl([.6, .4, 0]) | 0 : 0; slow(.35, .16); if (from) { pop(`โดน${CARS[from.pick].name}!`); grudge(from); } }
@@ -211,7 +211,7 @@ function strike(t, dmg, from, kind, o = {}) {
 }
 function wreck(t, from, kind) {
   const p = pos(t, .3), vel = velo(t, .75), kit = t.body.car?.kit || kits[t.id], n = V3(rnd(1), .3 + Math.random(), rnd(.6)).normalize(); FLOOR = t.p.y - 40; slice(kit, t.spec.glow, p, Math.atan2(t.tan.x, t.tan.z), 1, n, vel, 1.6); sparkle(p, 60, t, HOT, 26); puff(p, 10, new THREE.Color(.6, .6, .65), 7, 1.6, 1.1, .5); light(p, 0xff8a3c, 420, 6); t.wreck = 1.7; t.hp = 100; t.boost = t.robotT = t.stun = t.frozen = 0; t.items = []; t.root.visible = false; t.v = 34; shedAll(t); if (from) spillBats(t, mine(from) ? 3 : 2); if (t.body.robot) { t.body.to('car'); t.body.m = 0; t.form = 'car'; }
-  if (from && mine(from)) { me.kos++; count2('ko'); prize(p, 12); boom(.8); quake(.6); slow(.28, .32); pop(`${kind || 'พัง'} ${t.spec.name}!`, true); gain(20); if (profile.foe === t.id) { pop('ล้างแค้นสำเร็จ!', true); profile.foe = null; me.coins += 5; count2('foe'); } } else if (away(t, me) < 90) heard(t, () => boom(.7)); if (mine(t)) { boom(1); pop('เครื่องแยกร่าง'); slow(.25, .4); }
+  if (from && mine(from)) { me.kos++; count2('ko'); prize(p, 12); boom(.8); quake(.6); slow(.28, .32); pop(`${kind || 'พัง'} ${t.spec.name}!`, true); gain(20); if (isFoe(t)) foePaid(t); } else if (away(t, me) < 90) heard(t, () => boom(.7)); if (mine(t)) { boom(1); pop('เครื่องแยกร่าง'); slow(.25, .4); }
 }
 const grudge = from => { const m = me.foe ||= {}; m[from.id] = (m[from.id] || 0) + 1; };
 // keep an effect with somebody who is moving
@@ -299,7 +299,7 @@ function crossLine(r) {
 
 // ---- how the others think ------------------------------------------------------------------------------------------------
 // Rivals fight in a pack around the player: each has its own place in it that drifts over time, and the pull eases off near the finish so that a lead still counts.
-function pace(r) { const rank = r.ai.rank ?? .5, end = clamp((me.prog / (COURSE.total * LAPS) - .86) / .1, 0, 1), spot = rank * 95 - 62 + hard() * 14 + Math.sin(clock * (.13 + rank * .07) + rank * 17) * 48, e = me.prog + spot - r.prog; return (.96 + rank * .04 + hard() * .012) * (1 + clamp(e / 240, -.17, .85 - end * .45)); }
+function pace(r) { const rank = r.ai.rank ?? .5, end = clamp((me.prog / (COURSE.total * LAPS) - .86) / .1, 0, 1), spot = isFoe(r) ? 22 + Math.sin(clock * .21) * 34 : rank * 95 - 62 + hard() * 14 + Math.sin(clock * (.13 + rank * .07) + rank * 17) * 48, e = me.prog + spot - r.prog; return (.96 + rank * .04 + hard() * .012) * (1 + clamp(e / 240, -.17, .85 - end * .45)); }
 const hard = () => clamp(profile.cups / 400, 0, 3);
 function think(r, dt) {
   if (r === me && auto && !r.done && r.energy >= 100 && (r.robotT <= 0 || r.robotT < 7 && front(r, 160).length || r.robotT < 3)) transform();
