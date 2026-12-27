@@ -2,6 +2,7 @@
 const unb64 = (s, T) => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new T(u.buffer); };
 const qx = (x, y = 0, z = 0) => new THREE.Quaternion().setFromEuler(new THREE.Euler(x, y, z, 'YXZ'));
 const flat01 = u => clamp(u, 0, 1), smooth = u => (u = flat01(u)) * u * (3 - 2 * u), overshoot = u => 1 + 2.3 * (flat01(u) - 1) ** 3 + 1.3 * (flat01(u) - 1) ** 2;
+const BODIES = ['vayu', 'asani', 'plerng', 'sila', 'hemant', 'ngao'];
 const CARS = [
   { id: 'vayu', name: 'วายุเหิน', glow: 0x5cffd0 }, { id: 'asani', name: 'อสนีบาต', glow: 0x49b8ff }, { id: 'plerng', name: 'เพลิงกัลป์', glow: 0xff7a1e }, { id: 'sila', name: 'ศิลาเหล็ก', glow: 0xffc02e },
   { id: 'hemant', name: 'เหมันต์', glow: 0x7fd4ff }, { id: 'ngao', name: 'เงาราตรี', glow: 0xb060ff }
@@ -21,14 +22,27 @@ function machineMaterial(mat, extra) {
     extra?.(s);
   }; mat.customProgramCacheKey = () => 'machine' + mat.type + (extra ? extra.key : ''); return mat;
 }
-const paintExtra = decal => { const f = s => {
-  s.uniforms.decal = { value: decal }; s.vertexShader = 'attribute vec4 aMat; attribute vec2 duv; varying vec4 vMat; varying vec2 vDuv;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vMat = aMat; vDuv = duv;');
-  s.fragmentShader = 'uniform sampler2D decal; varying vec4 vMat; varying vec2 vDuv; float line_;\n' + s.fragmentShader
-    .replace('#include <color_fragment>', '#include <color_fragment>\n line_ = 0.; if (vDuv.x > -.5 && vDuv.y < .49) { vec4 k = texture2D(decal, vec2(vDuv.x, vDuv.y * 2.)); diffuseColor.rgb = mix(diffuseColor.rgb, k.rgb, k.a); line_ = k.a * smoothstep(.90, .985, dot(normalize(k.rgb + .001), normalize(glow))); }')
+// The patterns a car can wear, drawn from where each point sits on the car: q is x across, y up, z forward.
+const PATTERN = `float pattern(vec3 q, float k){ float w = fwidth(q.z) + fwidth(q.x) + .004;
+  if (k < 1.5) return smoothstep(.11 + w, .11, abs(abs(q.x) - .3));
+  if (k < 2.5) { float t = abs(fract(q.z * .8) - .5) * .9; return smoothstep(.09 + w, .09, abs(q.y - .5 - t)); }
+  if (k < 3.5) { float f = .45 + .55 * sin(q.x * 9. + q.y * 5.) + .3 * sin(q.x * 21. - q.y * 11.); return smoothstep(-w, w, q.z - .55 - f * .75); }
+  if (k < 4.5) { float s = sin(q.z * 7.5 + sin(q.x * 4.5 + q.y * 3.) * 1.7); return smoothstep(.42 - w * 4., .42 + w * 4., s); }
+  if (k < 5.5) { vec3 c = floor(q / .24); return step(.58, fract(sin(dot(c, vec3(12.9, 78.2, 37.7))) * 43758.5)); }
+  if (k < 6.5) return smoothstep(-w, w, q.x * .9 + q.z * .55 - .15);
+  vec2 c = floor(vec2(q.x + q.y, q.z) / .2); return mod(c.x + c.y, 2.) * smoothstep(-.2, -.25, q.z); }\n`;
+const paintExtra = kit => { const f = s => {
+  Object.assign(s.uniforms, { decal: { value: kit.map }, pat: { value: kit.pat || 0 }, patC: { value: new THREE.Color(...(kit.patC || [1, 1, 1])) }, glow0: { value: new THREE.Color(...(kit.glow0 || [1, 1, 1])) } }); s.vertexShader = 'attribute vec4 aMat, aRest; attribute vec2 duv; varying vec4 vMat, vBody; varying vec2 vDuv;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vMat = aMat; vDuv = duv; vBody = aRest;');
+  s.fragmentShader = 'uniform sampler2D decal; uniform float pat; uniform vec3 patC, glow0; varying vec4 vMat, vBody; varying vec2 vDuv; float line_;\n' + PATTERN + s.fragmentShader
+    .replace('#include <color_fragment>', '#include <color_fragment>\n if (pat > .5 && vBody.w > .3) diffuseColor.rgb = mix(diffuseColor.rgb, patC, pattern(vBody.xyz, pat)); line_ = 0.; if (vDuv.x > -.5 && vDuv.y < .49) { vec4 k = texture2D(decal, vec2(vDuv.x, vDuv.y * 2.)); float lk = smoothstep(.90, .985, dot(normalize(k.rgb + .001), normalize(glow0))); diffuseColor.rgb = mix(diffuseColor.rgb, mix(k.rgb, glow, lk), k.a); line_ = k.a * lk; }')
     .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vMat.x;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vMat.y;')
     .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance = glow * (vMat.z * 3.2 + line_ * 1.6);\n#include <emissivemap_fragment>')
     .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n #ifdef USE_CLEARCOAT\n material.clearcoat *= vMat.w;\n #endif');
-}; f.key = decal ? 'paint' : 'bare'; return f; };
+}; f.key = kit.map ? 'paint' : 'bare'; return f; };
+// The robot wears its car's colours: its three paints are found in the baked picture and swapped, shading and scratches stay.
+const robotPaint = () => { const u = { recol: { value: 0 }, from: { value: [0, 1, 2].map(() => new THREE.Color()) }, to: { value: [0, 1, 2].map(() => new THREE.Color()) } }, f = s => { Object.assign(s.uniforms, u); s.fragmentShader = 'uniform float recol; uniform vec3 from[3], to[3];\n' + s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+  if (recol > .5) { vec3 g = sqrt(max(diffuseColor.rgb, 0.)), acc = vec3(0.); float bw = 0., soft = 1. - smoothstep(.35, .7, texture2D(metalnessMap, vMetalnessMapUv).b); for (int i = 0; i < 3; i++) { vec3 s = sqrt(from[i]); float k = clamp(dot(g, s) / dot(s, s), .5, 1.2), w = smoothstep(.2, .07, length(g - s * k)); w *= w; acc += to[i] * k * k * w; bw += w; } diffuseColor.rgb = mix(diffuseColor.rgb, acc / max(bw, .001), min(1., bw) * soft); }`); }; f.key = 'robo'; f.u = u; return f; };
+function dressRobot(robot, kit, glow) { const u = robot.mat.userData.paint, D = raws[robot.id]?.d.colors; if (!u || !D) return; const R = ['Main', 'Second', 'Accent']; u.recol.value = R.some(r => D[r].some((v, i) => Math.abs(v - kit.col[r][i]) > .002)) ? 1 : 0; R.forEach((r, i) => { u.from.value[i].setRGB(...D[r]); u.to.value[i].setRGB(...kit.col[r]); }); robot.mat.emissive.set(glow).multiplyScalar(robot.id === 'vayu' ? 3.4 : 4); robot.mat.userData.u.glow.value.set(glow); }
 
 function skinned(geo, mat, bones, root) {
   const m = new THREE.SkinnedMesh(geo, mat), I = new THREE.Matrix4(); m.bind(new THREE.Skeleton(bones, bones.map(() => I)), I); m.frustumCulled = false; m.castShadow = true; m.receiveShadow = true; root.add(m); return m;
@@ -36,15 +50,33 @@ function skinned(geo, mat, bones, root) {
 function skinIndex(geo, bone, n) { const a = new Uint16Array(n * 4), w = new Uint8Array(n * 4); for (let i = 0; i < n; i++) { a[i * 4] = bone[i]; w[i * 4] = 255; } geo.setAttribute('skinIndex', new THREE.BufferAttribute(a, 4)); geo.setAttribute('skinWeight', new THREE.BufferAttribute(w, 4, true)); }
 
 // ---- cars ------------------------------------------------------------------------
-const kits = {}, kitWait = {};
-const loadKit = (id, decal = true) => kitWait[id] ||= Promise.all([json(`models/${id}.json`), decal ? tex(`models/${id}.webp`, { colorSpace: THREE.SRGBColorSpace }) : null]).then(([d, map]) => {
-  let V = 0, I = 0; const N = d.nodes.map(n => ({ n, p: unb64(n.p, Int16Array), m: unb64(n.m, Int8Array), c: unb64(n.c, Uint8Array), u: n.u ? unb64(n.u, Int16Array) : null, i: unb64(n.i, Uint16Array) })); for (const e of N) { V += e.c.length; I += e.i.length; }
-  const pos = new Float32Array(V * 3), nor = new Int8Array(V * 4), col = new Float32Array(V * 3), mat = new Float32Array(V * 4), duv = new Float32Array(V * 2), bone = new Uint8Array(V), ix = new Uint32Array(I); let v = 0, q = 0;
-  N.forEach((e, b) => { for (let i = 0; i < e.c.length; i++) { const k = e.c[i], w = v + i; for (let a = 0; a < 3; a++) { pos[w * 3 + a] = e.p[i * 3 + a] * e.n.s; nor[w * 4 + a] = e.m[i * 3 + a]; col[w * 3 + a] = d.palette[k][a]; } mat.set(d.mats[k], w * 4); duv[w * 2] = e.u ? e.u[i * 2] / 16000 : -1; duv[w * 2 + 1] = e.u ? e.u[i * 2 + 1] / 16000 : 1; bone[w] = b; } for (let i = 0; i < e.i.length; i++) ix[q++] = e.i[i] + v; v += e.c.length; });
-  const g = new THREE.BufferGeometry(), at = (n, a, s, nm) => g.setAttribute(n, new THREE.BufferAttribute(a, s, nm)); at('position', pos, 3); at('normal', nor, 4, true); at('color', col, 3); at('aMat', mat, 4); at('duv', duv, 2); g.setIndex(new THREE.BufferAttribute(ix, 1)); skinIndex(g, bone, V);
-  return kits[id] = { d, g, map, names: d.nodes.map(n => n.n) };
-});
-function paintMaterial(kit, glow) { const m = machineMaterial(TIER < 2 ? new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide }) : new THREE.MeshPhysicalMaterial({ vertexColors: true, clearcoat: kit.map ? 1 : 0, clearcoatRoughness: .06, side: THREE.DoubleSide }), paintExtra(kit.map)); m.userData.u.glow.value.set(glow); return m; }
+// A car is a list of nodes, one per part. Any part of any car fits any other, so a kit is put together from parts, colours and a pattern.
+const kits = {}, kitWait = {}, raws = {}, rawWait = {}, slotOf = n => n.replace(/_(front|rear|L|R)\b.*/, '');
+const loadRaw = (id, decal = true) => rawWait[id] ||= Promise.all([json(`models/${id}.json`), decal ? tex(`models/${id}.webp`, { colorSpace: THREE.SRGBColorSpace }) : null]).then(([d, map]) => raws[id] = { id, d, map, N: d.nodes.map(n => ({ n, slot: slotOf(n.n), p: unb64(n.p, Int16Array), m: unb64(n.m, Int8Array), c: unb64(n.c, Uint8Array), u: n.u ? unb64(n.u, Int16Array) : null, i: unb64(n.i, Uint16Array) })) });
+const specOf = id => { const c = CARS.find(c => c.id === id) || { id, glow: 0xffffff }; return { key: id, base: c.base || id, parts: c.parts || {}, col: c.col || {}, pat: c.pat || 0, glow: c.glow, lv: [] }; }, needs = s => [...new Set([s.base, ...Object.values(s.parts)])];
+const loadKit = (id, decal = true) => kitWait[id] ||= Promise.all(needs(specOf(id)).map(q => loadRaw(q, decal))).then(() => kits[id] = makeKit(specOf(id)));
+const MATS = { Accent: [.3, 0, 0, 1], Dark: [.5, 0, 0, 0], Metal: [.25, 1, 0, 0], Main: [.28, 0, 0, 1], Glow: [.4, 0, 1, 0] };
+// What an upgrade adds to the outside of the car, from the third level and again at the fifth.
+function extras(lv) {
+  const L = [], add = (bone, role, g, x, y, z, a = 0, b = 0, c = 0) => { g = g.index ? g : g; g.applyMatrix4(new THREE.Matrix4().compose(V3(x, y, z), qx(a, b, c), V3(1, 1, 1))); L.push({ bone, role, g }); }, both = f => { f(1); f(-1); }, tube = (r0, r1, l) => new THREE.CylinderGeometry(r0, r1, l, 12, 1), blade = (l, w, h = .05) => { const s = new THREE.Shape([new THREE.Vector2(0, 0), new THREE.Vector2(w, -l * .3), new THREE.Vector2(w * .2, l * .7)]); return new THREE.ExtrudeGeometry(s, { depth: h, bevelEnabled: false }).rotateX(Math.PI / 2); };
+  const [mo = 0, we = 0, ar = 0, ty = 0, ga = 0] = lv;
+  if (mo >= 3) both(s => { add('chassis', 'Metal', tube(.17, .13, .95), s * .5, .98, -2.2, -1.25); add('chassis', 'Glow', tube(.12, .12, .05), s * .5, 1.14, -2.66, -1.25); }); if (mo >= 5) both(s => { add('chassis', 'Metal', tube(.14, .1, .8), s * .86, .92, -2.15, -1.25, s * .12); add('chassis', 'Glow', tube(.1, .1, .05), s * .9, 1.05, -2.54, -1.25); });
+  if (we >= 3) both(s => { const g = blade(1.5, .55 * s); add('chassis', 'Metal', g, s * .95, .36, 1.95, 0, s * .32); add('chassis', 'Glow', blade(1.35, .14 * s, .06), s * 1.42, .37, 1.86, 0, s * .32); }); if (we >= 5) both(s => add('chassis', 'Metal', blade(1.3, .5 * s), s * 1.12, .42, -1.9, 0, s * 2.5));
+  if (ar >= 3) both(s => { add('chassis', 'Accent', new THREE.BoxGeometry(.14, .46, 1.15), s * 1.22, .66, .02, 0, 0, s * -.16); add('chassis', 'Metal', new THREE.BoxGeometry(.06, .16, .9), s * 1.31, .68, .02, 0, 0, s * -.16); }); if (ar >= 5) { add('chassis', 'Metal', new THREE.CapsuleGeometry(.1, 1.5, 4, 10), 0, .62, 2.42, 0, 0, Math.PI / 2); both(s => add('chassis', 'Metal', new THREE.CapsuleGeometry(.08, .5, 4, 8), s * .45, .45, 2.34, .5)); }
+  for (const n of ['front_L', 'front_R', 'rear_L', 'rear_R']) { const s = n.endsWith('L') ? 1 : -1; if (ty >= 3) add('wheels_' + n, 'Glow', new THREE.TorusGeometry(.3, .035, 6, 20), s * .3, 0, 0, 0, Math.PI / 2); if (ty >= 5) for (let i = 0; i < 5; i++) add('wheels_' + n, 'Metal', new THREE.ConeGeometry(.06, .3, 5), s * .32, Math.cos(i * 1.2566) * .17, Math.sin(i * 1.2566) * .17, i * 1.2566); }
+  if (ga >= 3) add('chassis', 'Glow', new THREE.OctahedronGeometry(.2).scale(.7, 1.6, .7), 0, 1.38, -1.02); if (ga >= 5) both(s => add('chassis', 'Glow', new THREE.OctahedronGeometry(.15).scale(.7, 1.6, .7), s * .34, 1.26, -1.12, 0, 0, s * -.35));
+  return L;
+}
+function makeKit(spec) {
+  const B = raws[spec.base], N = [], done = new Set(), col = { ...(B.d.colors || {}), ...spec.col }; for (const e of B.N) { const q = spec.parts[e.slot]; if (!q || q === spec.base || !raws[q]) { N.push({ e, R: B, own: true }); continue; } if (done.has(e.slot)) continue; done.add(e.slot); for (const f of raws[q].N) if (f.slot === e.slot) N.push({ e: f, R: raws[q] }); }
+  const X = extras(spec.lv || []); let V = 0, I = 0; for (const { e } of N) { V += e.c.length; I += e.i.length; } for (const x of X) { V += x.g.attributes.position.count; I += x.g.index ? x.g.index.count : x.g.attributes.position.count; }
+  const pos = new Float32Array(V * 3), nor = new Int8Array(V * 4), cl = new Float32Array(V * 3), mat = new Float32Array(V * 4), duv = new Float32Array(V * 2), rest = new Float32Array(V * 4), bone = new Uint8Array(V), ix = new Uint32Array(I); let v = 0, q = 0; const skin = r => r === 'Main' ? 1 : r === 'Second' ? .6 : 0;
+  N.forEach(({ e, R, own }, b) => { const roles = R.d.names || [], t = e.n.t; for (let i = 0; i < e.c.length; i++) { const k = e.c[i], w = v + i, c = col[roles[k]] || R.d.palette[k]; for (let a = 0; a < 3; a++) { pos[w * 3 + a] = e.p[i * 3 + a] * e.n.s; nor[w * 4 + a] = e.m[i * 3 + a]; cl[w * 3 + a] = c[a]; rest[w * 4 + a] = pos[w * 3 + a] + t[a]; } rest[w * 4 + 3] = skin(roles[k]); mat.set(R.d.mats[k], w * 4); const dec = own && e.u; duv[w * 2] = dec ? e.u[i * 2] / 16000 : -1; duv[w * 2 + 1] = dec ? e.u[i * 2 + 1] / 16000 : 1; bone[w] = b; } for (let i = 0; i < e.i.length; i++) ix[q++] = e.i[i] + v; v += e.c.length; });
+  for (const x of X) { const b = N.findIndex(n => n.e.n.n === x.bone), t = N[b].e.n.t, wheel = x.bone[0] === 'w', P = x.g.attributes.position, M = x.g.attributes.normal, c = col[x.role] || [.6, .6, .6]; for (let i = 0; i < P.count; i++) { const w = v + i, p = [P.getX(i), P.getY(i), P.getZ(i)], m = [M.getX(i), M.getY(i), M.getZ(i)]; for (let a = 0; a < 3; a++) { pos[w * 3 + a] = p[a] - (wheel ? 0 : t[a]); rest[w * 4 + a] = pos[w * 3 + a] + t[a]; nor[w * 4 + a] = Math.round(m[a] * 127); cl[w * 3 + a] = c[a]; } mat.set(MATS[x.role], w * 4); duv[w * 2] = -1; duv[w * 2 + 1] = 1; bone[w] = b; } const n = x.g.index ? x.g.index.count : P.count; for (let i = 0; i < n; i++) ix[q++] = (x.g.index ? x.g.index.getX(i) : i) + v; v += P.count; x.g.dispose(); }
+  const g = new THREE.BufferGeometry(), at = (n, a, s, nm) => g.setAttribute(n, new THREE.BufferAttribute(a, s, nm)); at('position', pos, 3); at('normal', nor, 4, true); at('color', cl, 3); at('aMat', mat, 4); at('duv', duv, 2); at('aRest', rest, 4); g.setIndex(new THREE.BufferAttribute(ix, 1)); skinIndex(g, bone, V);
+  const d = { nodes: N.map(n => ({ n: n.e.n.n, t: n.e.n.t })) }; return { key: spec.key, d, g, map: B.map, names: d.nodes.map(n => n.n), pat: spec.pat || 0, patC: col.Accent || [1, 1, 1], glow0: B.d.colors?.Glow || [1, 1, 1], col, base: spec.base };
+}
+function paintMaterial(kit, glow) { const m = machineMaterial(TIER < 2 ? new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide }) : new THREE.MeshPhysicalMaterial({ vertexColors: true, clearcoat: kit.map ? 1 : 0, clearcoatRoughness: .06, side: THREE.DoubleSide }), paintExtra(kit)); m.userData.u.glow.value.set(glow); return m; }
 
 class CarBody {
   constructor(kit, glow) {
@@ -63,7 +95,7 @@ const robotData = {}, robotShape = id => robotData[id] ||= json(`models/${id}_ro
 // mini: the lighter copy the rivals wear
 async function loadRobot(id = 'vayu', mini = false) {
   const f = `models/${id}_${mini ? 'mini' : 'robot'}_`, [{ d, g }, map, normalMap, orm, emissiveMap] = await Promise.all([robotShape(id), tex(f + 'base.webp', { colorSpace: THREE.SRGBColorSpace }), mini ? null : tex(f + 'normal.webp'), tex(f + 'orm.webp'), tex(f + 'emissive.webp')]);
-  const mat = machineMaterial(new THREE.MeshStandardMaterial({ map, normalMap, roughnessMap: orm, metalnessMap: orm, aoMap: orm, roughness: 1, metalness: 1, emissiveMap, emissive: new THREE.Color(CARS.find(c => c.id === id).glow).multiplyScalar(id === 'vayu' ? 3.4 : 4), side: THREE.DoubleSide }));
+  const paint = robotPaint(), mat = machineMaterial(new THREE.MeshStandardMaterial({ map, normalMap, roughnessMap: orm, metalnessMap: orm, aoMap: orm, roughness: 1, metalness: 1, emissiveMap, emissive: new THREE.Color(CARS.find(c => c.id === id).glow).multiplyScalar(id === 'vayu' ? 3.4 : 4), side: THREE.DoubleSide }), paint); mat.userData.paint = paint.u;
   mat.userData.u.glow.value.set(CARS.find(c => c.id === id).glow); return new Robot(d, g, mat, id);
 }
 // joint angles for each stance, written for the left side: [x, y, z]; the right side mirrors y and z

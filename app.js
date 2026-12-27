@@ -12,10 +12,10 @@ let lock = null; async function stayAwake(on) { try { if (on && !lock) { lock = 
 // One extra history entry exists only while there is something to go back from; without it the phone closes the game itself.
 const racing = () => (state === 'race' || state === 'count') && !me?.done; let guard = false, undoing = false; const useBack = !framed && !apple;
 function syncBack() {
-  stayAwake(racing()); if (!useBack || undoing) return; const need = racing() || !$('settings').hidden;
+  stayAwake(racing()); if (!useBack || undoing) return; const need = racing() || !$('settings').hidden || tuning;
   if (need && !guard) { history.pushState({ game: 1 }, ''); guard = true; } else if (!need && guard) { undoing = true; history.back(); }
 }
-addEventListener('popstate', () => { guard = false; if (undoing) { undoing = false; syncBack(); return; } if (!$('settings').hidden) closeSettings(); else if (racing()) pause(); syncBack(); });
+addEventListener('popstate', () => { guard = false; if (undoing) { undoing = false; syncBack(); return; } if (!$('settings').hidden) closeSettings(); else if (tuning) closeTune(); else if (racing()) pause(); syncBack(); });
 if (history.state?.game) history.replaceState(null, '');
 
 function leave() {
@@ -46,7 +46,7 @@ $('snd').onclick = () => { snd.on = !snd.on; store.set('sound', snd.on); if (snd
 $('mus').onclick = () => { snd.music = !snd.music; store.set('music', snd.music); if (snd.mus) snd.mus.gain.value = snd.music ? .3 : 0; paintSettings(); };
 $('vib').onclick = () => { vib = !vib; store.set('vib', vib); buzz(40); paintSettings(); };
 $('full').onclick = () => { if (document.fullscreenElement) { leaving = true; wantFull = false; document.exitFullscreen().finally(() => leaving = false); } else { wantFull = true; enterFull(); } store.set('full', wantFull); };
-addEventListener('keydown', e => { if (e.code === 'Escape' && !$('settings').hidden) { e.stopImmediatePropagation(); closeSettings(); } }, true);
+addEventListener('keydown', e => { if (e.code === 'Escape' && !$('settings').hidden) { e.stopImmediatePropagation(); closeSettings(); } else if (e.code === 'Escape' && tuning) closeTune(); }, true);
 
 // ---- installing: Android and computers ask by themselves, an iPhone needs the share menu ---------------------
 let asked = null; addEventListener('beforeinstallprompt', e => { e.preventDefault(); asked = e; paintSettings(); }); addEventListener('appinstalled', () => { asked = null; paintSettings(); });

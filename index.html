@@ -40,7 +40,7 @@
     <button id="set" aria-label="ตั้งค่า"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M10 2h4l.6 2.700 1.900.8 2.400-1.500 2.800 2.800-1.500 2.400.8 1.900L23.700 12v0l-2.700 2-.8 1.900 1.500 2.400-2.800 2.800-2.400-1.500-1.900.8L14 23h-4l-.6-2.600-1.900-.8-2.400 1.500-2.800-2.800 1.500-2.400-.8-1.900L.3 14v-4l2.700-.6.8-1.900-1.500-2.400 2.800-2.800 2.400 1.500 1.900-.8zM12 8.500a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7z"/></svg></button>
   </div>
   <section id="day" aria-labelledby="dayT"><h2 id="dayT">ภารกิจวันนี้ <small class="nut">150</small></h2><ul id="jobs"></ul><p id="foe" hidden></p></section>
-  <section id="car" aria-labelledby="carName"><h2 id="carName"></h2><p id="carUlt"></p><ul id="carArms"></ul><div id="parts" role="group" aria-label="อัปเกรดรถ"></div></section>
+  <section id="car" aria-labelledby="carName"><h2 id="carName"></h2><p id="carUlt"></p><ul id="carArms"></ul><button id="toTune"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M30 5a12 12 0 0 0-11 16L5 35l8 8 14-14A12 12 0 0 0 42 13l-7 7-7-2-2-7 7-6z"/></svg><b>แต่งรถและอัปเกรด</b></button></section>
   <div id="foot">
     <div id="pick" role="group" aria-label="เลือกรถ"></div>
     <div id="lapRow"><span id="lapL">รอบ</span><div id="lapPick" role="group" aria-labelledby="lapL"></div></div>
@@ -48,6 +48,8 @@
   </div>
   <button id="install2" hidden>ติดตั้งลงเครื่อง</button><button id="quit" hidden>ออกจากเกม</button>
 </main>
+<section id="tune" hidden aria-labelledby="tuneName"><div id="tuneDrag" aria-hidden="true"></div><div id="tuneTop"><button id="tuneBack">กลับ</button><h2 id="tuneName"></h2></div><button id="tuneBot">ดูร่างหุ่น</button>
+  <div id="tunePanel"><div id="tuneTabs" role="tablist" aria-label="หมวดแต่งรถ"></div><div id="tuneBody"></div><div id="tuneFoot"><span class="nut" id="tuneCoins">0</span><button id="buy" class="go" hidden><span id="buyT"></span></button></div></div></section>
 <section id="res" hidden aria-labelledby="resT"><h2 id="resT"></h2><ol id="resL"></ol><div id="resS"></div><p id="resR"></p><p id="resF" hidden></p><div class="row"><button id="garage2">อู่และอัปเกรด</button><button id="again2" class="go">แข่งอีกครั้ง</button></div></section>
 <section id="sheet" class="over" hidden aria-labelledby="sheetT"><div class="box"><h2 id="sheetT">หยุดพัก</h2><ul id="rules" aria-label="สีบอกท่า"></ul><button id="resume" class="go">แข่งต่อ</button><div class="row"><button id="again">เริ่มใหม่</button><button id="relearn">ฝึกท่าใหม่</button><button id="garage">กลับอู่</button><button id="set2">ตั้งค่า</button><button id="quit2">ออกจากเกม</button></div></div></section>
 <section id="settings" class="over" role="dialog" aria-modal="true" aria-labelledby="setT" hidden>
@@ -72,6 +74,6 @@
 <div id="toast" role="status"></div>
 <p id="fail" role="alert" hidden></p>
 <script src="lib/three.min.js"></script>
-<script src="core.js"></script><script src="path.js"></script><script src="view.js"></script><script src="models.js"></script><script src="fx.js"></script><script src="world.js"></script><script src="sound.js"></script><script src="kitfx.js"></script><script src="meta.js"></script><script src="run.js"></script><script src="arms.js"></script><script src="tricks.js"></script><script src="main.js"></script><script src="app.js"></script>
+<script src="core.js"></script><script src="path.js"></script><script src="view.js"></script><script src="models.js"></script><script src="fx.js"></script><script src="world.js"></script><script src="sound.js"></script><script src="kitfx.js"></script><script src="meta.js"></script><script src="run.js"></script><script src="arms.js"></script><script src="tricks.js"></script><script src="main.js"></script><script src="garage.js"></script><script src="app.js"></script>
 </body>
 </html>
