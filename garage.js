@@ -6,7 +6,7 @@ async function refit() {
   me = new Runner(profile.pick, dressed(S, rb), S); racers = [me]; TINT = S.glow; me.grid(1); me.s = 34; me.lane = 0; me.x = 0; me.place3(0); me.body.car.spin = spin; me.form = form; me.body.to(form); me.body.m = form === 'robot' ? 1 : 0; if (form === 'robot') rb.stance = 'hero'; stage = { t: 0 };
 }
 const pips = n => `<em>${Array.from({ length: 5 }, (_, i) => `<i class="${i < n ? 'on' : ''}${i === 2 || i === 4 ? ' big' : ''}"></i>`).join('')}</em>`, nutTag = n => `<span class="nut">${n}</span>`;
-const GAIN = ['วิ่งเร็วขึ้น', 'โจมตีแรงขึ้น', 'ทนขึ้น', 'เปลี่ยนเลนไว ฟื้นไว', 'เกจเต็มเร็วขึ้น'];
+const GAIN = ['วิ่งเร็วขึ้น', 'โจมตีแรงขึ้น', 'ทนขึ้น', 'หักหลบไว ฟื้นไว', 'เกจเต็มเร็วขึ้น'];
 function paintTune() {
   const id = CARS[profile.pick].id, m = modOf(id), lv = levels(id), box = $('tuneBody'); $('tuneName').textContent = CARS[profile.pick].name; $('tuneCoins').textContent = profile.coins; [...$('tuneTabs').children].forEach((b, i) => b.setAttribute('aria-selected', i === tuneTab)); const keep = box.scrollTop; box.replaceChildren(); box.dataset.tab = tuneTab;
   const head = t => { const h = document.createElement('h3'); h.textContent = t; box.append(h); }, but = (html, on, cls = '', label = '') => { const b = document.createElement('button'); b.innerHTML = html; b.className = cls; if (label) b.setAttribute('aria-label', label); b.onclick = on; return b; }, grid = (cls, list) => { const g = document.createElement('div'); g.className = cls; g.append(...list); box.append(g); }, set = f => () => { f(); beep(620, 820, .07, .12, 'triangle'); save(); paintTune(); refit(); };
