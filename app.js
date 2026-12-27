@@ -47,7 +47,7 @@ $('shk').onclick = () => { shakeK = (shakeK + 2) % 3; store.set('shake', shakeK)
 $('cam').onclick = () => { camMode = (camMode + 1) % 3; store.set('cam5', camMode); paintSettings(); };
 $('qual').onclick = () => { quality = quality >= 2 ? -1 : quality + 1; store.set('q4', quality); store.set(easeKey(), 0); pickQuality(); paintSettings(); if (state === 'pause') renderFrame(); };
 $('snd').onclick = () => { snd.on = !snd.on; store.set('sound', snd.on); if (snd.out) snd.out.gain.value = snd.on ? .85 : 0; paintSettings(); };
-$('mus').onclick = () => { snd.music = !snd.music; store.set('music', snd.music); if (snd.mus) snd.mus.gain.value = snd.music ? .3 : 0; paintSettings(); };
+$('mus').onclick = () => { snd.music = !snd.music; store.set('music', snd.music); if (snd.mus) snd.mus.gain.value = snd.music ? MUSIC : 0; paintSettings(); };
 $('vib').onclick = () => { vib = !vib; store.set('vib', vib); buzz(40); paintSettings(); };
 $('full').onclick = () => { if (document.fullscreenElement) { leaving = true; wantFull = false; document.exitFullscreen().finally(() => leaving = false); } else { wantFull = true; enterFull(); } store.set('full', wantFull); };
 addEventListener('keydown', e => { if (e.code === 'Escape' && !$('settings').hidden) { e.stopImmediatePropagation(); closeSettings(); } else if (e.code === 'Escape' && tuning) closeTune(); }, true);
