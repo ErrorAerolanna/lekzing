@@ -1,7 +1,7 @@
 // The course as a set of rails in space. Each stage is one road, or several to choose from; every point has its own "up",
 // so a road can loop, roll over, climb a tube wall or leave the ground.
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t, wrapA = a => Math.atan2(Math.sin(a), Math.cos(a)), ease = t => (t = clamp(t, 0, 1)) * t * (3 - 2 * t);
-const LANE = 5, HALF = 8, TUBE = 13, STEP = 2;            // lane spacing, half the road, tube radius, distance between samples
+const LANE = 5, HALF = 8, TUBE = 13, STEP = 2, BANK = 7, CURVE = 5.4;            // where the bank begins and how tightly it curls; lane spacing, half the road, tube radius, distance between samples
 const seeded = n => () => (n = (n * 16807) % 2147483647) / 2147483647;
 
 class Turtle {                                             // drives a pen through space and leaves a frame at every metre
@@ -37,10 +37,14 @@ class Rail {
   curl(s) { const q = this.tube; return q ? ease((s - q[0]) / 60) * ease((q[1] - s) / 60) / TUBE : 0; }             // 1 / radius of the road's cross-section
   lim(s) { return this.open && s < 46 || this.close && s > this.len - 50 ? 0 : this.curl(s) > .95 / TUBE ? 3 : 1; }                                              // how many lanes either side of the middle
   half(s) { let w = HALF; if (this.open) w = lerp(3, w, ease((s - 8) / 46)); if (this.close) w = Math.min(w, lerp(3, HALF, ease((this.len - s - 8) / 50))); return w; }
+  // the road curls up at both sides into a bank that can be ridden; it flattens where roads part, meet or close into a tube
+  lip(s) { let k = 1; if (this.open || this.fadeIn) k = ease((s - 70) / 50); if (this.close || this.fadeOut) k = Math.min(k, ease((this.len - s - 60) / 50)); const q = this.tube; if (q) k = Math.min(k, Math.max(ease((q[0] - 10 - s) / 50), ease((s - q[1] - 10) / 50))); return k; }
+  wide(s) { return this.half(s) + 4.4 * this.lip(s); }                                                                    // half the road, bank and all
+  edge(s) { return this.curl(s) > .95 / TUBE ? 16 : Math.max(.6, this.wide(s) - 1.5); }                                   // how far out a car may go
   hole(s) { return !!this.breaks && this.breaks.some(q => s > q[0] && s < q[1]); }                                      // the bridge that is gone from lap two on
   gap(s) { return !!this.air && this.air.some(q => s > q[0] && s < q[1]); }
   // a point on or above the road: x to the right, h along up; also gives the local up
-  at(s, x, h = 0, o = {}) { const f = this.frame(s, this.tmp ||= {}), c = this.curl(s); o.p ||= V3(); o.u ||= V3(); o.t = (o.t || V3()).copy(f.t); if (c > 1e-4) { const R = 1 / c, a = x * c, sn = Math.sin(a), cs = Math.cos(a); o.u.copy(f.u).multiplyScalar(cs).addScaledVector(f.r, -sn); o.p.copy(f.p).addScaledVector(f.r, sn * (R - h)).addScaledVector(f.u, R - cs * (R - h)); } else { o.u.copy(f.u); o.p.copy(f.p).addScaledVector(f.r, x).addScaledVector(f.u, h); } return o; }
+  at(s, x, h = 0, o = {}) { const f = this.frame(s, this.tmp ||= {}), c = this.curl(s); o.p ||= V3(); o.u ||= V3(); o.t = (o.t || V3()).copy(f.t); if (c > 1e-4) { const R = 1 / c, a = x * c, sn = Math.sin(a), cs = Math.cos(a); o.u.copy(f.u).multiplyScalar(cs).addScaledVector(f.r, -sn); o.p.copy(f.p).addScaledVector(f.r, sn * (R - h)).addScaledVector(f.u, R - cs * (R - h)); } else { const b = Math.abs(x) - BANK, k = b > 0 ? this.lip(s) / CURVE : 0; if (k > 1e-3) { const a = b * k, sg = x < 0 ? -1 : 1, sn = Math.sin(a), cs = Math.cos(a), R = 1 / k; o.u.copy(f.u).multiplyScalar(cs).addScaledVector(f.r, -sn * sg); o.p.copy(f.p).addScaledVector(f.r, sg * (BANK + sn * (R - h))).addScaledVector(f.u, R - cs * (R - h)); } else { o.u.copy(f.u); o.p.copy(f.p).addScaledVector(f.r, x).addScaledVector(f.u, h); } } return o; }
   mark(s) { return this.marks.find(m => s >= m.a && s < m.b); }
 }
 
@@ -120,7 +124,7 @@ const TRACKS = [
 ];
 let COURSE, TRACK; function buildCourse(k) {
   const S = []; TRACK = TRACKS[k]; TRACK.build((...r) => { S.push(r); return r; }); let at = 0; const nom = S.map(r => r.reduce((t, q) => t + q.len, 0) / r.length), from = nom.map(q => (at += q) - q), all = S.flat();
-  for (const r of all) r.exit = S[(r.stage + 1) % S.length].some(q => q.warp); const cave = all.find(r => r.world === 'cave'); COURSE = { k, stages: S, nom, from, total: at, all, GATE: 70, cave, id: Object.fromEntries(all.map(q => [q.id, q])) };
+  for (const r of all) r.exit = S[(r.stage + 1) % S.length].some(q => q.warp); for (const r of all) { const n = S[(r.stage + 1) % S.length], q = S[(r.stage + S.length - 1) % S.length]; r.fadeOut = !r.exit && (n.length > 1 || n[0].tube && n[0].tube[0] < 80); r.fadeIn = !r.warp && (q.length > 1 || q[0].tube && q[0].tube[1] > q[0].len - 80); } const cave = all.find(r => r.world === 'cave'); COURSE = { k, stages: S, nom, from, total: at, all, GATE: 70, cave, id: Object.fromEntries(all.map(q => [q.id, q])) };
 }
 buildCourse(0);
 const progress = (rail, s) => COURSE.from[rail.stage] + clamp(s / rail.len, 0, 1) * COURSE.nom[rail.stage];

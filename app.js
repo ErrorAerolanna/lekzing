@@ -37,12 +37,13 @@ let openedBy = null; function openSettings(e) { openedBy = e?.currentTarget; pai
 function closeSettings() { $('settings').hidden = true; syncBack(); openedBy?.focus?.({ preventScroll: true }); }
 function paintSettings() {
   $('cam').textContent = CAMS[camMode]; $('snd').textContent = onoff(snd.on); $('mus').textContent = onoff(snd.music); $('qual').textContent = quality < 0 ? 'อัตโนมัติ' : QN[quality]; $('sens').textContent = SENS[sens]; $('vib').textContent = onoff(vib);
-  $('auto').textContent = onoff(camAuto); $('shk').textContent = ['ปิด', 'เบา', 'เต็ม'][shakeK]; $('full').textContent = onoff(!!document.fullscreenElement); $('rowFull').hidden = !canFull; $('rowVib').hidden = !navigator.vibrate || !touchy; $('rowSens').hidden = !touchy;
+  $('auto').textContent = onoff(camAuto); $('mirB').textContent = ['ปิด', 'เด้งขึ้นเอง', 'เปิดตลอด'][MIR.mode]; $('shk').textContent = ['ปิด', 'เบา', 'เต็ม'][shakeK]; $('full').textContent = onoff(!!document.fullscreenElement); $('rowFull').hidden = !canFull; $('rowVib').hidden = !navigator.vibrate || !touchy; $('rowSens').hidden = !touchy;
   $('install').hidden = !hosted || standalone || !(asked || apple); $('install2').hidden = $('install').hidden;
 }
 $('set').onclick = $('set3').onclick = $('set2').onclick = openSettings; $('done').onclick = closeSettings;
 $('sens').onclick = () => { sens = (sens + 1) % 3; store.set('sens2', sens); paintSettings(); };
 $('auto').onclick = () => { camAuto = !camAuto; store.set('camAuto', camAuto); paintSettings(); };
+$('mirB').onclick = () => { MIR.mode = (MIR.mode + 1) % 3; store.set('mirror', MIR.mode); paintSettings(); };
 $('shk').onclick = () => { shakeK = (shakeK + 2) % 3; store.set('shake', shakeK); paintSettings(); };
 $('cam').onclick = () => { camMode = (camMode + 1) % 3; store.set('cam5', camMode); paintSettings(); };
 $('qual').onclick = () => { quality = quality >= 2 ? -1 : quality + 1; store.set('q4', quality); store.set(easeKey(), 0); pickQuality(); paintSettings(); if (state === 'pause') renderFrame(); };
