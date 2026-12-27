@@ -52,10 +52,13 @@ function solid(o = {}) {
   m.customProgramCacheKey = () => key + sway + inst; return m;
 }
 const KIT = {};
+// One colour, one answer: blue is jumped, yellow is gone under, red breaks, grey never does.
+const FAMILY = {}; for (const [k, L] of [[0, 'pencil tape root cloudbar laserl barrel'], [1, 'ruler stal kitebar laserh limbo limbos'], [2, 'dice brick cone crystalb balloonb datab wallb'], [3, 'stamp pendball weight']]) for (const n of L.split(' ')) FAMILY[n] = k;
+const FHUE = [.58, .125, .995], dye = (n, c) => { const k = FAMILY[n]; if (k === undefined) return c; const h = c.getHSL({}); if (k === 3) return c.setHSL(.6, Math.min(h.s, .1), n === 'weight' ? .3 + h.l * .3 : h.l * .9); return h.s < .22 || h.l < .12 ? c : c.setHSL(FHUE[k], Math.max(h.s, .82), clamp(h.l, .42, .58)); };
 function loadProps(D) {
   const u8 = s => unb64(s, Uint8Array); for (const n in D) {
-    const d = D[n], p = unb64(d.p, Int16Array), no = unb64(d.n, Int8Array), mi = u8(d.m), ao = u8(d.a), N = mi.length, pos = new Float32Array(N * 3), nor = new Float32Array(N * 3), col = new Float32Array(N * 3), mat = new Float32Array(N * 4), C = d.mats.map(m => new THREE.Color().setRGB(m[0], m[1], m[2], THREE.SRGBColorSpace));
-    for (let i = 0; i < N; i++) { const c = C[mi[i]], m = d.mats[mi[i]]; for (let k = 0; k < 3; k++) { pos[i * 3 + k] = p[i * 3 + k] * d.s / 32767; nor[i * 3 + k] = no[i * 3 + k] / 127; } col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; mat[i * 4] = m[3]; mat[i * 4 + 1] = m[4]; mat[i * 4 + 2] = m[5]; mat[i * 4 + 3] = ao[i] / 255; }
+    const d = D[n], p = unb64(d.p, Int16Array), no = unb64(d.n, Int8Array), mi = u8(d.m), ao = u8(d.a), N = mi.length, pos = new Float32Array(N * 3), nor = new Float32Array(N * 3), col = new Float32Array(N * 3), mat = new Float32Array(N * 4), C = d.mats.map(m => { const c = dye(n, new THREE.Color(m[0], m[1], m[2])); return new THREE.Color().setRGB(c.r, c.g, c.b, THREE.SRGBColorSpace); });
+    for (let i = 0; i < N; i++) { const c = C[mi[i]], m = d.mats[mi[i]]; for (let k = 0; k < 3; k++) { pos[i * 3 + k] = p[i * 3 + k] * d.s / 32767; nor[i * 3 + k] = no[i * 3 + k] / 127; } col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; mat[i * 4] = m[3]; mat[i * 4 + 1] = n === 'weight' ? .12 : m[4]; mat[i * 4 + 2] = m[5]; mat[i * 4 + 3] = ao[i] / 255; }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('aMat', new THREE.BufferAttribute(mat, 4)); g.setIndex(new THREE.BufferAttribute(unb64(d.i, Uint16Array), 1)); KIT[n] = g;
   }
 }
