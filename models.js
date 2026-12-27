@@ -9,13 +9,13 @@ const CARS = [
 
 // Shared by every machine: light from the place it stands in, a cutting plane with molten edges, and a scan-in edge.
 function machineMaterial(mat, extra) {
-  const u = mat.userData.u = { amb: { value: new THREE.Color(.2, .2, .2) }, open: { value: .6 }, glow: { value: new THREE.Color(1, 1, 1) }, power: { value: 1 }, cut: { value: new THREE.Vector4(0, 1, 0, 0) }, cutOn: { value: 0 }, heat: { value: 1 }, flashC: { value: new THREE.Color(0, 0, 0) }, ghost: { value: 0 } };
+  const u = mat.userData.u = { amb: { value: new THREE.Color(.2, .2, .2) }, open: { value: .6 }, glow: { value: new THREE.Color(1, 1, 1) }, power: { value: 1 }, cut: { value: new THREE.Vector4(0, 1, 0, 0) }, cutOn: { value: 0 }, heat: { value: 1 }, flashC: { value: new THREE.Color(0, 0, 0) }, ghost: { value: 0 }, aura: { value: 0 } };
   mat.onBeforeCompile = s => {
     Object.assign(s.uniforms, u);
     s.vertexShader = 'varying vec3 vRest;\n' + s.vertexShader.replace('#include <skinnormal_vertex>', '#include <skinnormal_vertex>').replace('#include <skinning_vertex>', '#include <skinning_vertex>\n vRest = transformed;');
-    s.fragmentShader = 'uniform vec3 amb, glow, flashC; uniform float open, power, cutOn, heat, ghost; uniform vec4 cut; varying vec3 vRest;\n' + s.fragmentShader
+    s.fragmentShader = 'uniform vec3 amb, glow, flashC; uniform float open, power, cutOn, heat, ghost, aura; uniform vec4 cut; varying vec3 vRest;\n' + s.fragmentShader
       .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n float cd = dot(vRest, cut.xyz) - cut.w; if (cutOn > .5 && cd < 0.) discard; if (ghost > .01 && fract(dot(floor(gl_FragCoord.xy), vec2(.5, .25)) + .1) < ghost * .8) discard;')
-      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n totalEmissiveRadiance *= power; if (ghost > .01) { float rm = pow(1. - abs(dot(normalize(vViewPosition), normal)), 1.6); totalEmissiveRadiance = mix(totalEmissiveRadiance, glow * rm * 2.4, ghost); diffuseColor.rgb *= 1. - ghost * .9; } totalEmissiveRadiance += flashC * (.25 + pow(1. - abs(dot(normalize(vViewPosition), normal)), 2.) * 1.5);
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n totalEmissiveRadiance *= power; if (ghost > .01) { float rm = pow(1. - abs(dot(normalize(vViewPosition), normal)), 1.6); totalEmissiveRadiance = mix(totalEmissiveRadiance, glow * rm * 2.4, ghost); diffuseColor.rgb *= 1. - ghost * .9; } { float rim = pow(1. - abs(dot(normalize(vViewPosition), normal)), 3.); totalEmissiveRadiance += (amb * 1.5 + vec3(.06, .08, .1) + glow * aura * 1.6) * rim * smoothstep(-.35, .6, normal.y) * (1. - ghost); } totalEmissiveRadiance += flashC * (.25 + pow(1. - abs(dot(normalize(vViewPosition), normal)), 2.) * 1.5);
         if (cutOn > .5) { float e = exp(-cd * 7.) * heat; totalEmissiveRadiance += mix(vec3(1., .16, .02), vec3(1., .75, .35), e) * e * 9.; if (!gl_FrontFacing) { totalEmissiveRadiance = mix(vec3(.9, .12, .015), vec3(1., .6, .2), heat) * (1.5 + 8. * heat); diffuseColor.rgb = vec3(0.); } }`)
       .replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n #if defined( RE_IndirectDiffuse )\n iblIrradiance *= .35 * open; irradiance += amb * PI * (.75 + .25 * normal.y);\n #endif\n #if defined( RE_IndirectSpecular )\n radiance *= open;\n #ifdef USE_CLEARCOAT\n clearcoatRadiance *= open;\n #endif\n #endif');
     extra?.(s);
@@ -44,7 +44,7 @@ const loadKit = (id, decal = true) => kitWait[id] ||= Promise.all([json(`models/
   const g = new THREE.BufferGeometry(), at = (n, a, s, nm) => g.setAttribute(n, new THREE.BufferAttribute(a, s, nm)); at('position', pos, 3); at('normal', nor, 4, true); at('color', col, 3); at('aMat', mat, 4); at('duv', duv, 2); g.setIndex(new THREE.BufferAttribute(ix, 1)); skinIndex(g, bone, V);
   return kits[id] = { d, g, map, names: d.nodes.map(n => n.n) };
 });
-function paintMaterial(kit, glow) { const m = machineMaterial(new THREE.MeshPhysicalMaterial({ vertexColors: true, clearcoat: kit.map ? 1 : 0, clearcoatRoughness: .06, side: THREE.DoubleSide }), paintExtra(kit.map)); m.userData.u.glow.value.set(glow); return m; }
+function paintMaterial(kit, glow) { const m = machineMaterial(TIER < 2 ? new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide }) : new THREE.MeshPhysicalMaterial({ vertexColors: true, clearcoat: kit.map ? 1 : 0, clearcoatRoughness: .06, side: THREE.DoubleSide }), paintExtra(kit.map)); m.userData.u.glow.value.set(glow); return m; }
 
 class CarBody {
   constructor(kit, glow) {
@@ -56,10 +56,13 @@ class CarBody {
 }
 
 // ---- robot form --------------------------------------------------------------
-async function loadRobot(id = 'vayu') {
-  const [d, map, normalMap, orm, emissiveMap] = await Promise.all([json(`models/${id}_robot.json`), tex(`models/${id}_robot_base.webp`, { colorSpace: THREE.SRGBColorSpace }), tex(`models/${id}_robot_normal.webp`), tex(`models/${id}_robot_orm.webp`), tex(`models/${id}_robot_emissive.webp`)]);
+const robotData = {}, robotShape = id => robotData[id] ||= json(`models/${id}_robot.json`).then(d => {
   const p16 = unb64(d.p, Int16Array), n8 = unb64(d.m, Int8Array), k = unb64(d.k, Uint8Array), V = k.length, pos = new Float32Array(V * 3), nor = new Int8Array(V * 4); for (let i = 0; i < V * 3; i++) pos[i] = p16[i] * d.s / 32767; for (let i = 0; i < V; i++) for (let a = 0; a < 3; a++) nor[i * 4 + a] = n8[i * 3 + a];
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 4, true)); g.setAttribute('uv', new THREE.BufferAttribute(unb64(d.u, Uint16Array), 2, true)); g.setIndex(new THREE.BufferAttribute(unb64(d.i, Uint16Array), 1)); skinIndex(g, k, V);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 4, true)); g.setAttribute('uv', new THREE.BufferAttribute(unb64(d.u, Uint16Array), 2, true)); g.setIndex(new THREE.BufferAttribute(unb64(d.i, Uint16Array), 1)); skinIndex(g, k, V); return { d, g };
+});
+// mini: the lighter copy the rivals wear
+async function loadRobot(id = 'vayu', mini = false) {
+  const f = `models/${id}_${mini ? 'mini' : 'robot'}_`, [{ d, g }, map, normalMap, orm, emissiveMap] = await Promise.all([robotShape(id), tex(f + 'base.webp', { colorSpace: THREE.SRGBColorSpace }), mini ? null : tex(f + 'normal.webp'), tex(f + 'orm.webp'), tex(f + 'emissive.webp')]);
   const mat = machineMaterial(new THREE.MeshStandardMaterial({ map, normalMap, roughnessMap: orm, metalnessMap: orm, aoMap: orm, roughness: 1, metalness: 1, emissiveMap, emissive: new THREE.Color(CARS.find(c => c.id === id).glow).multiplyScalar(id === 'vayu' ? 3.4 : 4), side: THREE.DoubleSide }));
   mat.userData.u.glow.value.set(CARS.find(c => c.id === id).glow); return new Robot(d, g, mat, id);
 }

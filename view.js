@@ -3,6 +3,13 @@ const TIER = (() => { const q = new URLSearchParams(location.search).get('q'), t
 const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance', alpha: false, stencil: false });
 document.body.prepend(renderer.domElement);
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.NoToneMapping; renderer.outputColorSpace = THREE.LinearSRGBColorSpace; renderer.info.autoReset = false;
+// Phones get a four-tap soft shadow in place of the seventeen-tap one.
+if (TIER < 2) { renderer.shadowMap.type = THREE.PCFShadowMap; const c = THREE.ShaderChunk.shadowmap_pars_fragment, a = c.indexOf('#if defined( SHADOWMAP_TYPE_PCF )'), b = c.indexOf('#elif defined( SHADOWMAP_TYPE_PCF_SOFT )'); if (a > 0 && b > a) THREE.ShaderChunk.shadowmap_pars_fragment = c.slice(0, a) + `#if defined( SHADOWMAP_TYPE_PCF )
+  vec2 tx = shadowMapSize, uv0 = shadowCoord.xy * tx - .5, fr = fract(uv0), b0 = (floor(uv0) + .5) / tx, px = 1. / tx;
+  shadow = mix(mix(texture2DCompare(shadowMap, b0, shadowCoord.z), texture2DCompare(shadowMap, b0 + vec2(px.x, 0.), shadowCoord.z), fr.x), mix(texture2DCompare(shadowMap, b0 + vec2(0., px.y), shadowCoord.z), texture2DCompare(shadowMap, b0 + px, shadowCoord.z), fr.x), fr.y);
+` + c.slice(b); }
+// A shader stays ready once it has been built: effects come and go all the time, and building one again stops the picture.
+const keepShaders = () => { for (const p of renderer.info.programs) if (!p.kept) { p.kept = true; p.usedTimes += 1e6; } };
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(62, 1, .5, 2600); scene.add(camera);
 
 const fsGeo = new THREE.BufferGeometry(); fsGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
@@ -43,7 +50,7 @@ function resize() {
 let still = false; function renderFrame() {
   if (still) return;
   renderer.info.reset();
-  renderer.setRenderTarget(hdr); renderer.clear(); renderer.render(scene, camera); const n = TIER === 2 ? 6 : 5;
+  renderer.setRenderTarget(hdr); renderer.clear(); renderer.render(scene, camera); keepShaders(); const n = TIER === 2 ? 6 : 4;
   let src = hdr; for (let i = 0; i < n; i++) { down.uniforms.t.value = src.texture; down.uniforms.px.value.set(1 / src.width, 1 / src.height); down.uniforms.first.value = i ? 0 : 1; blit(down, chain[i]); src = chain[i]; }
   renderer.autoClear = false; for (let i = n - 1; i > 0; i--) { up.uniforms.t.value = chain[i].texture; up.uniforms.px.value.set(1 / chain[i].width, 1 / chain[i].height); up.uniforms.k.value = .95; blit(up, chain[i - 1]); } renderer.autoClear = true;
   film.uniforms.t.value = hdr.texture; film.uniforms.glow.value = chain[0].texture; blit(film, null);
