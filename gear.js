@@ -27,7 +27,7 @@ function gearKit() {
 
 // ---- on the car ------------------------------------------------------------------------------------------------------
 function fitOn(r, k, quiet) {
-  if (r.done || r.wreck > 0) return; const human = mine(r), near = away(r, me) < 90; if (human) { me.fits++; me.total += 2; count2('coin'); }
+  if (r.done || r.wreck > 0) return; const human = mine(r), near = away(r, me) < 90; if (human) { me.fits++; count2('coin'); }
   if (near) { ringOn(r, 5, HDR(MINT, 1.8), .35); sparkle(pos(r, 1.5), 12, r, HDR(MINT, 2.4), 10); }
   if (r.full > 0) { r.full = Math.min(9, r.full + 1.4); if (human) { gain(6); fitSound(3); combo('เติมเต็มสูบ'); } return; }
   if (has(r, k)) { if (human) { gain(16); fitSound(0); combo('อะไหล่ซ้ำ ได้พลัง'); } else r.energy = Math.min(FULL, r.energy + 12); return; }
@@ -41,7 +41,7 @@ function fullOn(r) {
   if (mine(r)) { pop('ร่างเต็มสูบ!', true); flash(.5, MINT); slow(.35, .35); kick = 1; quake(.5); buzz([40, 40, 90]); combo('เต็มสูบ', 2); me.fulls++; } else if (away(r, me) < 60 && !profile.seen.foeFull) { profile.seen.foeFull = 1; pop(`${r.spec.name} เต็มสูบแล้ว หลบก่อน!`); }
 }
 // used up: the parts fall apart into nuts
-function fullOff(r) { const p = pos(r, 1.4), near = away(r, me) < 110; if (near) for (const k of r.gear) scrap(r, k); r.gear.length = 0; r.full = 0; if (near) puff(p, 6, new THREE.Color(.7, .7, .75), 6, 1.2, .6, .5); if (mine(r)) { prize(p, 10); pop('อะไหล่หมดแรง เก็บใหม่ได้เลย'); } }
+function fullOff(r) { const p = pos(r, 1.4), near = away(r, me) < 110; if (near) for (const k of r.gear) scrap(r, k); r.gear.length = 0; r.full = 0; if (near) puff(p, 6, new THREE.Color(.7, .7, .75), 6, 1.2, .6, .5); if (mine(r)) { prize(p, 6); pop('อะไหล่หมดแรง เก็บใหม่ได้เลย'); } }
 function scrap(r, k) { const m = new THREE.Mesh(KIT['p_' + k], toyMat), v = velo(r, .7).addScaledVector(r.u, 13 + rnd(4)).add(V3(rnd(11), 0, rnd(11))), p = pos(r, 1.6), w = V3(rnd(8), rnd(8), rnd(8)); m.userData.keep = true; m.castShadow = true; show(m, 1, (q, dt) => { v.addScaledVector(r.u, -36 * dt); p.addScaledVector(v, dt); m.position.copy(p); m.rotateX(w.x * dt); m.rotateY(w.y * dt); m.rotateZ(w.z * dt); m.scale.setScalar(1 - q * .8); }); }
 // knocked off: it flies ahead and lies on the road for whoever gets there first
 function shed(r, k = r.gear[Math.random() * r.gear.length | 0], to = null) {
@@ -55,7 +55,7 @@ function gearTouch(r, e, side) { const pull = r.mag > 0; if (!(side < (pull ? 13
 function gearStep(dt) {
   for (let i = loose.length - 1; i >= 0; i--) { const q = loose[i]; q.t += dt; if (q.t > 6.5) { loose.splice(i, 1); continue; } if (q.t < .5) continue; const r = racers.find(r => !r.wreck && !r.done && r.rail === q.rail && Math.abs(q.s - r.s) < 3.4 && (Math.abs(q.x - r.x) < 2.8 && r.h < 5 || r.mag > 0 && Math.abs(q.x - r.x) < 13)); if (!r) continue; loose.splice(i, 1); if (mine(r)) { fitOn(r, q.k, true); if (q.from !== r) { pop(`แย่ง${GEAR[q.k].n}มาได้!`, true); combo('แย่งอะไหล่'); } else pop('เก็บคืนได้!'); } else { fitOn(r, q.k); if (q.from === me && away(r, me) < 120) pop(`${r.spec.name} แย่ง${GEAR[q.k].n}ไป!`); } }
   for (const r of racers) { if (!(r.full > 0)) continue; r.full -= dt; if (r.full <= 0) { fullOff(r); continue; } if (r.wreck > 0 || r.done) continue;
-    for (const o of others(r)) if (o.rail === r.rail && Math.abs(o.s - r.s) < 5 && Math.abs(o.x - r.x) < 3.6 && Math.abs(o.h - r.h) < 3 && !(o.safe > 0) && !(o.full > 0) && (mine(r) || o !== me || r.t > 8)) { if (strike(o, 45, r, 'ชนกระเด็น') && !(o.wreck > 0)) { const m = o.rail.edge(o.s); o.tx = clamp(o.tx + (Math.sign(o.x - r.x) || 1) * 5, -m, m); } }
+    for (const o of others(r)) if (o.rail === r.rail && Math.abs(o.s - r.s) < 5 && Math.abs(o.x - r.x) < 3.6 && Math.abs(o.h - r.h) < 3 && !(o.safe > 0) && !(o.full > 0) && (mine(r) || o !== me || r.t > 8)) { if (o === me && DIFF < 2) { if (o.shoveT > clock) continue; o.shoveT = clock + 1.2; const m = o.rail.edge(o.s); o.tx = clamp(o.tx + (Math.sign(o.x - r.x) || 1) * 3, -m, m); sparkle(pos(o, 1), 10, o); } else if (strike(o, 45, r, 'ชนกระเด็น') && !(o.wreck > 0)) { const m = o.rail.edge(o.s); o.tx = clamp(o.tx + (Math.sign(o.x - r.x) || 1) * 5, -m, m); } }
     if (away(r, me) < 90 && Math.random() < dt * 80) { const s = Math.random() < .5 ? 1 : -1, c = V3(s * 1.1, 1.6, -1.6).applyQuaternion(r.root.quaternion).add(r.root.position), v = velo(r, .5); sparks.add(c.x, c.y, c.z, v.x + rnd(4), v.y + 5 + rnd(4), v.z + rnd(4), .22, .34, Math.random() < .5 ? HDR(MINT, 2.6) : HOT, { drag: 1.5 }); } }
 }
 function drawLoose(put) { for (const q of loose) { const d = q.rail === me.rail ? q.s - me.s : waysTo(me.rail, me.lap).includes(q.rail) ? me.rail.len - me.s + q.s : 999; if (d > 240 || d < -14) continue; const u = clamp(q.t / .5, 0, 1), a = q.rail.at(q.s, q.x, 1.9 + Math.sin(clock * 5) * .2, ptmp), p = q.p.clone().lerp(a.p, u).addScaledVector(a.u, Math.sin(u * Math.PI) * 5), b = basis(a, Q4), blink = q.t > 5 && Math.sin(clock * 26) < 0; if (blink) continue; YQ.setFromAxisAngle(YA, clock * 3); put('p_' + q.k, p, b.clone().multiply(YQ), 1); if (u >= 1) { YQ.setFromAxisAngle(ZA, clock * 2.4); put('g_ring', p, b.multiply(YQ), 1 + Math.sin(clock * 8) * .06); } } }

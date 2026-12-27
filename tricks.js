@@ -47,7 +47,7 @@ function stepTrick(r, dt) {
 }
 // The others may bump each other with it, but only the player's own move does real harm: theirs is there to be seen.
 function bite(r, o, q, T) {
-  q.hit.add(o); if (o === me || o.safe > 0 || o.cloak > 0) return; if (!mine(r)) { if (Math.random() < .3) strike(o, 8, r, T.n); return; } const d = Math.sign(o.x - r.x) || q.sg, k = fresh(r); r.same = 0; count2('trick');
+  q.hit.add(o); if (o === me || o.safe > 0 || o.cloak > 0) return; if (!mine(r)) { if (Math.random() < .3) strike(o, 8, r, T.n); return; } const d = Math.sign(o.x - r.x) || q.sg, k = fresh(r); r.same = 0; count2('trick'); prize(pos(o, 1), 2);
   if (q.k === 'drill') { const m = o.rail.edge(o.s); sparkle(pos(o, 1), 18, o, HDR(r.spec.glow, 2.6)); o.tx = clamp(o.tx + d * 5, -m, m); o.lean += d; o.flips = 1; if (!o.air) { o.vh = 13; o.air = true; } strike(o, 18 * k, r, T.n, { stun: .5, lift: 13 }); }
   else if (q.k === 'blink') { strike(o, 26 * k, r, T.n); cutLine(pos(o, 1), 10, .6 * q.sg, HDR(0xb060ff, 1.8), .26); r.s = Math.max(r.s, Math.min(o.s + 4, r.s + 9)); }
   else if (HITS[q.k]) { strike(o, HITS[q.k][0] * k, r, T.n, HITS[q.k][1]); if (q.k === 'cross' || q.k === 'pounce') cutLine(pos(o, 1), 10, .7 * q.sg, HDR(r.spec.glow, 1.7), .25); }
