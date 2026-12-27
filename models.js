@@ -15,8 +15,12 @@ const CARS = [
   { id: 'chang', name: 'ช่างเหล็ก', glow: 0xffb21e, base: 'sila', parts: { nose: 'plerng', tail: 'asani', wing: 'plerng' }, col: { ...C3('f5b400', '23262c', '9aa6b4', 'ffb21e'), Metal: [.6, .64, .7] }, pat: 7, patC: C3('1a1c20').Main },
   { id: 'takatan', name: 'ตั๊กแตนมรณะ', glow: 0x4dffa0, base: 'ngao', parts: { nose: 'vayu', fenders: 'asani', tail: 'hemant' }, col: C3('4fae1c', '113c22', 'eaffb0', '4dffa0') },
   { id: 'kwad', name: 'ลูกกวาดซ่า', glow: 0xff6ad0, base: 'plerng', parts: { nose: 'hemant', sidepods: 'vayu', wheels: 'vayu', wing: 'hemant' }, col: C3('ff5fa8', 'f7fbff', '4fe0e8', 'ff6ad0'), pat: 6 },
-  { id: 'tao', name: 'เต่ากระดองเหล็ก', glow: 0xffe25a, base: 'sila', shell: 1, col: { ...C3('17905e', 'ffb52a', 'f4e4b4', 'ffe25a'), Dark: [.02, .05, .04] } },
-  { id: 'tuk', name: 'สามล้อซิ่ง', glow: 0xffe23a, base: 'asani', shell: 3, col: C3('e3262f', '1c46c8', 'ffd21e', 'ffe23a') }
+  { id: 'tao', name: 'เต่ากระดองเหล็ก', glow: 0xffe25a, base: 'sila', shell: 1, fresh: 1, col: { ...C3('17905e', 'ffb52a', 'f4e4b4', 'ffe25a'), Dark: [.02, .05, .04] } },
+  { id: 'tuk', name: 'สามล้อซิ่ง', glow: 0xffe23a, base: 'asani', shell: 3, fresh: 1, col: C3('e3262f', '1c46c8', 'ffd21e', 'ffe23a') },
+  { id: 'sib', name: 'สิบล้อแต่งซิ่ง', glow: 0xffb04a, base: 'sila', shell: 1, fresh: 1, col: C3('0a8fa6', 'ff5a1f', 'ffe29a', 'ffb04a') },
+  { id: 'itim', name: 'ไอติมซ่าส์', glow: 0xff7ab0, base: 'hemant', shell: 1, fresh: 1, col: C3('7fe3cc', 'fff3dc', 'd98a3a', 'ff7ab0') },
+  { id: 'tak', name: 'ตักดะ', glow: 0x38e8ff, base: 'plerng', shell: 1, fresh: 1, col: C3('ff7a14', '26364e', 'f2f5f0', '38e8ff') },
+  { id: 'tub', name: 'แมลงทับปีกแก้ว', glow: 0x6dffe0, base: 'vayu', shell: 1, fresh: 1, col: C3('0fae72', '4a22c0', 'ff4f8a', '6dffe0') }
 ], kinOf = id => CARS.find(c => c.id === id)?.base || id;
 
 // Shared by every machine: light from the place it stands in, a cutting plane with molten edges, and a scan-in edge.

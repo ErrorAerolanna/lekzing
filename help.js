@@ -4,7 +4,7 @@ const PAINTS = { steel: [0xb9c4d2, .25, .9, 0], dark: [0x1b2230, .45, .3, 0], gu
 const mergeOf = L => { const P = [], N = [], C = [], M = []; for (const [g0, m0, p = [0, 0, 0], a = [0, 0, 0]] of L) { const m = PAINTS[m0] || m0, g = (g0.index ? g0.toNonIndexed() : g0).applyMatrix4(new THREE.Matrix4().compose(V3(...p), qx(...a), V3(1, 1, 1))), c = new THREE.Color(m[0]), n = g.attributes.position.count; P.push(...g.attributes.position.array); N.push(...g.attributes.normal.array); for (let i = 0; i < n; i++) { C.push(c.r, c.g, c.b); M.push(m[1], m[2], m[3], 1); } } const g = new THREE.BufferGeometry(); for (const [n, a, s] of [['position', P, 3], ['normal', N, 3], ['color', C, 3], ['aMat', M, 4]]) g.setAttribute(n, new THREE.Float32BufferAttribute(a, s)); return g; };
 const HELP = {
   pen: { g: 'h_pen', n: 'จรวดดินสอ', tip: 'ล็อกเป้าคันหน้าให้เอง', c: 0xffc21a }, mag: { g: 'magnet', n: 'แม่เหล็กดูด', tip: 'ดึงคู่แข่งเข้ามาให้ฟัน', c: 0xff4a4a }, rub: { g: 'h_rub', n: 'ยางลบยักษ์', tip: 'กันได้หนึ่งครั้ง', c: 0xff8fb4 }, glu: { g: 'h_glu', n: 'กาวหก', tip: 'คนตามหลังจะติดหนึบ', c: 0xfff0b0 },
-  bat: { g: 'h_bat', n: 'ถ่านไฟฉาย', tip: 'เก็บติดกัน 3 ก้อน เร็วสุด!', c: 0x3dffb0 }, spg: { g: 'h_spg', n: 'ลานไขสปริง', tip: '', c: 0xe8b84a }, cel: { g: 'cell', n: 'เติมเกจ', tip: 'พลังเพิ่มทันที', c: 0x6dff7a }
+  bat: { g: 'h_bat', n: 'ถ่านไฟฉาย', tip: 'พุ่งเร็วสุดทันที', c: 0x3dffb0 }, spg: { g: 'h_spg', n: 'ลานไขสปริง', tip: '', c: 0xe8b84a }, cel: { g: 'cell', n: 'เติมเกจ', tip: 'พลังเพิ่มทันที', c: 0x6dff7a }
 };
 function helpKit() {
   if (KIT.h_pen) return; const box = (x, y, z) => new THREE.BoxGeometry(x, y, z), rod = (r, l, n = 16, r2 = r) => new THREE.CylinderGeometry(r2, r, l, n), H = Math.PI / 2;
@@ -32,9 +32,8 @@ function helpUse(r, k) {
   else if (k === 'spg') { if (!human) { later(.8, () => { if (r.wreck > 0 || r.done) return; boost(r, 1.2, 34); r.dash = .5; }); return; } r.wind = { t: 0, c: 0, on: false }; pop(touchy2() ? 'แตะค้างไว้ แล้วปล่อย!' : 'กด F ค้างไว้ แล้วปล่อย!', true); }
 }
 function battery(r) {
-  const human = mine(r); r.bats = clock - (r.batAt ?? -99) < 9 ? r.bats + 1 : 1; r.batAt = clock; if (human) { me.coins += 2; me.total += 10; gain(5); }
-  if (r.bats >= 3) { r.bats = 0; r.hyper = human ? 4.2 : 2.6; boost(r, r.hyper, human ? 44 : 32); if (away(r, me) < 95) { ringOn(r, 10, HDR(0x3dffb0, 2)); sparkle(pos(r, 1.4), 34, r, HDR(0x3dffb0, 3), 18); } if (human) { pop('เร็วสุด!', true); combo('ถ่านครบ 3 ก้อน', 2); flash(.45, 0x3dffb0); slow(.4, .25); kick = 1; quake(.4); shiftSound(); buzz([30, 30, 90]); } }
-  else boost(r, .8, 24);
+  const human = mine(r); if (human) gain(10); r.hyper = human ? 2.6 : 1.7; boost(r, r.hyper, human ? 40 : 30);
+  if (away(r, me) < 95) { ringOn(r, 10, HDR(0x3dffb0, 2)); sparkle(pos(r, 1.4), 30, r, HDR(0x3dffb0, 3), 18); } if (human) { combo('ถ่านไฟฉาย'); flash(.3, 0x3dffb0); kick = 1; quake(.3); shiftSound(); buzz([30, 30, 60]); }
 }
 // the wind-up key: it winds while the finger is down, and lets go when the finger does
 let holdF = false; function windStep(r, dt) {
@@ -43,15 +42,15 @@ let holdF = false; function windStep(r, dt) {
 }
 function helpStep(r, dt) {
   windStep(r, dt); for (const k of ['pull', 'glue', 'hyper', 'fired']) if (r[k] > 0) r[k] -= dt; const near = away(r, me) < 95;
-  if (r.pull > 0) for (const o of others(r)) { const g = gapTo(o, r); if (o.rail !== r.rail || g < -3 || g > 85 || o.shield > 0 || o.dodge > 0) continue; const m = o.rail.edge(o.s); o.tx = clamp(o.tx + clamp(r.x - o.tx, -16 * dt, 16 * dt), -m, m); if (g > 5) o.v -= (o === me ? 20 : 62) * dt; o.shoved = clock; o.last = r; if (near && Math.random() < dt * 60) { const a = pos(o, 1.2), v = pos(r, 1.2).sub(a).multiplyScalar(2.6).add(velo(r)); sparks.add(a.x + rnd(1), a.y + rnd(1), a.z + rnd(1), v.x, v.y, v.z, .13, .36, HDR(Math.random() < .5 ? 0xff4a4a : 0x5aa8ff, 2.6), { drag: 0 }); } if (g < 8 && !r.pullHit.has(o) && Math.abs(o.x - r.x) < 4.5) { r.pullHit.add(o); if (strike(o, mine(r) ? 42 : 16, r, 'ดูดมาฟัน')) { cutLine(pos(o, 1), 12, .6, HDR(r.spec.glow, 1.8), .28); voice(r, cutSound); } } }
+  if (r.pull > 0) for (const o of others(r)) { const g = gapTo(o, r); if (o.rail !== r.rail || g < -3 || g > 85 || o.shield > 0 || o.dodge > 0 || o === me && !DIFF) continue; const m = o.rail.edge(o.s); o.tx = clamp(o.tx + clamp(r.x - o.tx, -16 * dt, 16 * dt), -m, m); if (g > 5) o.v -= (o === me ? 20 : 62) * dt; o.shoved = clock; o.last = r; if (near && Math.random() < dt * 60) { const a = pos(o, 1.2), v = pos(r, 1.2).sub(a).multiplyScalar(2.6).add(velo(r)); sparks.add(a.x + rnd(1), a.y + rnd(1), a.z + rnd(1), v.x, v.y, v.z, .13, .36, HDR(Math.random() < .5 ? 0xff4a4a : 0x5aa8ff, 2.6), { drag: 0 }); } if (g < 8 && !r.pullHit.has(o) && Math.abs(o.x - r.x) < 4.5) { r.pullHit.add(o); if (strike(o, mine(r) ? 42 : 16, r, 'ดูดมาฟัน')) { cutLine(pos(o, 1), 12, .6, HDR(r.spec.glow, 1.8), .28); voice(r, cutSound); } } }
   if (r.glue > 0 && near && Math.random() < dt * 40) { const p = pos(r, .3); sparks.add(p.x + rnd(1.2), p.y, p.z + rnd(1.2), r.tan.x * r.v * .7 + rnd(2), 5 + rnd(2), r.tan.z * r.v * .7 + rnd(2), .2, .35, HDR(0xfff0c0, 1), { g: 30 }); }
   if (r.fired > 0) { r.hp = Math.max(8, r.hp - dt * 11); if (near && Math.random() < dt * 70) { const p = pos(r, 1.3), v = velo(r, .6); sparks.add(p.x + rnd(1), p.y, p.z + rnd(1.4), v.x + rnd(2), v.y + 6, v.z + rnd(2), .24, .4, HOT, { g: -4 }); } }
   for (let i = drops.length - 1; i >= 0; i--) { const q = drops[i]; if (q.t > .45 && q.rail === r.rail && Math.abs(q.s - r.s) < 3.4 && Math.abs(q.x - r.x) < 3 && r.h < 4 && !(r.wreck > 0) && !r.done) { drops.splice(i, 1); helpUse(r, 'bat'); } }
 }
 // a rival that breaks apart leaves its batteries on the road
-function spillBats(t, n) { const o = walk(t, 0); for (let i = 0; i < n && drops.length < 12; i++) { const s = o.s + 10 + i * 13; if (s > o.rail.len - 4) break; const m = Math.min(6, o.rail.edge(s)); drops.push({ rail: o.rail, s, x: clamp(t.x + rnd(3.5), -m, m), p: pos(t, 1.6), t: 0 }); } }
+function spillBats(t, n) { n = 1; const o = walk(t, 0); for (let i = 0; i < n && drops.length < 12; i++) { const s = o.s + 10 + i * 13; if (s > o.rail.len - 4) break; const m = Math.min(6, o.rail.edge(s)); drops.push({ rail: o.rail, s, x: clamp(t.x + rnd(3.5), -m, m), p: pos(t, 1.6), t: 0 }); } }
 const dropsStep = dt => { for (let i = drops.length - 1; i >= 0; i--) if ((drops[i].t += dt) > 7) drops.splice(i, 1); };
-function drawDrops(put) { for (const q of drops) { if (q.rail !== me.rail || q.s < me.s - 14 || q.s > me.s + 220 || q.t > 5.6 && Math.sin(clock * 26) < 0) continue; const u = clamp(q.t / .45, 0, 1), a = q.rail.at(q.s, q.x, 1.7, ptmp), b = basis(a, Q4), p = q.p.clone().lerp(a.p, u).addScaledVector(a.u, Math.sin(u * Math.PI) * 5); YQ.setFromAxisAngle(YA, clock * 3); put('h_bat', p, b.clone().multiply(YQ), 1.15); if (u >= 1) put('h_ring', q.rail.at(q.s, q.x, 0, ptmp).p, b, 1); } }
+function drawDrops(put) { for (const q of drops) { if (q.rail !== me.rail || q.s < me.s - 14 || q.s > me.s + 220 || q.t > 5.6 && Math.sin(clock * 26) < 0) continue; const u = clamp(q.t / .45, 0, 1), a = q.rail.at(q.s, q.x, 1.7, ptmp), b = basis(a, Q4), p = q.p.clone().lerp(a.p, u).addScaledVector(a.u, Math.sin(u * Math.PI) * 5); YQ.setFromAxisAngle(YA, clock * 3); put('h_bat', p, b.clone().multiply(YQ), 1.9); if (u >= 1) put('h_ring', q.rail.at(q.s, q.x, 0, ptmp).p, b, 1); } }
 
 // ---- the sauce bottle by the road: brush it and it comes down behind you ----------------------------------------------------
 function topple(r, e) {
@@ -60,4 +59,4 @@ function topple(r, e) {
 }
 // the key on the car's back, and the cells that count towards top speed
 function helpLook(r) { let m = r.keyM; const on = !!r.wind && r.form === 'car'; if (!on) { if (m) m.visible = false; return; } if (!m) { m = r.keyM = new THREE.Mesh(KIT.h_key, toyMat); m.userData.keep = true; m.castShadow = true; r.body.lean.add(m); } m.visible = true; m.position.set(0, 1.35, -2.9); m.rotation.set(0, 0, -r.wind.c * 20 - clock * .5); m.scale.setScalar(1.1 + r.wind.c * .5); }
-function helpHud() { const b = me.hyper > 0 ? 3 : clock - (me.batAt ?? -99) < 9 ? me.bats || 0 : 0, e = $('bats'); if (e.v !== b) { e.v = b; e.dataset.n = b; } e.classList.toggle('hot', me.hyper > 0); const mi = !$('mirror').hidden; if (e.m !== mi) document.body.classList.toggle('mir', e.m = mi); $('hint').style.visibility = $('warn').hidden ? '' : 'hidden'; const w = $('wind'); w.hidden = !me.wind; if (me.wind) w.firstChild.style.width = me.wind.c * 100 + '%'; }
+function helpHud() { const b = me.hyper > 0 ? 3 : 0, e = $('bats'); if (e.v !== b) { e.v = b; e.dataset.n = b; } e.classList.toggle('hot', me.hyper > 0); const mi = !$('mirror').hidden; if (e.m !== mi) document.body.classList.toggle('mir', e.m = mi); $('hint').style.visibility = $('warn').hidden ? '' : 'hidden'; const w = $('wind'); w.hidden = !me.wind; if (me.wind) w.firstChild.style.width = me.wind.c * 100 + '%'; }
