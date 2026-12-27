@@ -73,10 +73,14 @@ function coarse(g, cell) {
   for (let i = 0; i < P.count; i += 3) { const a = at(i), b = at(i + 1), c = at(i + 2); if (a === b || b === c || a === c) continue; const k = [a, b, c].sort((x, y) => x - y).join(); if (done.has(k)) continue; done.add(k); keep.push([i, a], [i + 1, b], [i + 2, c]); }
   const o = new THREE.BufferGeometry(); for (const [n, s] of [['position', 3], ['normal', 3], ['color', 3], ['aMat', 4]]) { const A = g.attributes[n].array, B = new Float32Array(keep.length * s); keep.forEach(([i, q], j) => { const f = n === 'position' ? q : i; for (let k = 0; k < s; k++) B[j * s + k] = A[f * s + k]; }); o.setAttribute(n, new THREE.BufferAttribute(B, s)); } return o;
 }
-function marketThings() {
-  if (KIT.mstall1) return; const H = Math.PI / 2, box = (x, y, z) => new THREE.BoxGeometry(x, y, z), rod = (r, l, n = 10, r2 = r) => new THREE.CylinderGeometry(r2, r, l, n), ball = (r, n = 10, a = 1, b = 1, c = 1) => new THREE.SphereGeometry(r, n, Math.max(5, n * .7 | 0)).scale(a, b, c), con = (r, l, n = 10) => new THREE.ConeGeometry(r, l, n), tor = (r, t, n = 24, a = 6.2832) => new THREE.TorusGeometry(r, t, 6, n, a), H2 = (h, r = .55, e = 0) => [h, r, 0, e];
+const craft = () => {
+  const H = Math.PI / 2, box = (x, y, z) => new THREE.BoxGeometry(x, y, z), rod = (r, l, n = 10, r2 = r) => new THREE.CylinderGeometry(r2, r, l, n), ball = (r, n = 10, a = 1, b = 1, c = 1) => new THREE.SphereGeometry(r, n, Math.max(5, n * .7 | 0)).scale(a, b, c), con = (r, l, n = 10) => new THREE.ConeGeometry(r, l, n), tor = (r, t, n = 24, a = 6.2832) => new THREE.TorusGeometry(r, t, 6, n, a), H2 = (h, r = .55, e = 0) => [h, r, 0, e];
   // shade towards the ground, so that things sit on it
   const made = (n, L, deep = 7, near = .55) => { const g = mergeOf(L), P = g.attributes.position, M = g.attributes.aMat; for (let i = 0; i < P.count; i++) M.setW(i, lerp(near, 1, clamp(P.getY(i) / deep, 0, 1))); KIT[n] = g; g.computeBoundingSphere(); if (P.count > 1500 && !n.endsWith('_l')) { const f = coarse(g, g.boundingSphere.radius / 8.5); if (f.attributes.position.count < P.count * .6) KIT[n + '_l'] = f; } return g; }, r = seeded(5), at = (L, x, y, z, a = 0, k = 1) => L.map(([g, m, p = [0, 0, 0], q = [0, 0, 0]]) => { const e = g.clone(), M = new THREE.Matrix4().compose(V3(x, y, z), yaw(a), V3(k, k, k)).multiply(new THREE.Matrix4().compose(V3(...p), qx(...q), V3(1, 1, 1))); return [e.applyMatrix4(M), m]; });
+  return { H, box, rod, ball, con, tor, H2, made, r, at };
+};
+function marketThings() {
+  if (KIT.mstall1) return; const { H, box, rod, ball, con, tor, made, r, at } = craft();
   const man = (shirt, hat = true) => [[rod(1.7, 5, 10, .9), shirt, [0, 2.5, 0]], [ball(1.35), 'skin', [0, 6.1, 0]], ...hat ? [[con(2.5, 1.4, 14), 'straw', [0, 7.5, 0]]] : [[ball(1.42, 10, 1, .7, 1), 'dark', [0, 6.55, -.1]]]];
   const fruit = { orange: [0xff8a1e, .5, 0, 0], lime: [0x8fd02a, .5, 0, 0], mango: [0xffc42a, .45, 0, 0], apple: [0xe0242c, .3, 0, 0], purple: [0x7a2a6a, .4, 0, 0], drag: [0xf03a8a, .45, 0, 0], corn: [0xffe07a, .5, 0, 0], cab: [0x9fdc7a, .6, 0, 0] };
   // a stall: three steps of goods under a striped awning, with someone behind it
