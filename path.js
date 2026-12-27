@@ -44,31 +44,84 @@ class Rail {
   mark(s) { return this.marks.find(m => s >= m.a && s < m.b); }
 }
 
-const COURSE = (() => {
-  const S = [], add = (...r) => { S.push(r); return r; };
+// ---- the courses --------------------------------------------------------------------------------------------
+// Where one road ends the next begins; `warp` marks a road reached through a portal, so it may lie anywhere.
+const ICO = { down: 'M4 10h40v5H4zM21 18h6v13h8L24 44 13 31h8z', arch: 'M3 14c12-8 30-8 42 0v6h-4v20h-6V26c0-14-22-14-22 0v14H7V20H3z', wave: 'M3 25 45 6 32 42l-10-10-6 8-1-13z', tube: 'M24 4a20 20 0 1 1 0 40 20 20 0 0 1 0-40zm0 6a14 14 0 1 0 0 28 14 14 0 0 0 0-28zM21 31h6v6h-6z', star: 'M24 3l6 13 14 2-10 10 2 15-12-7-12 7 2-15L4 18l14-2z', coil: 'M8 38c22 4 34-6 32-14S20 12 15 20s12 11 17 6l3 5c-9 8-30 3-26-9S38 3 45 18 34 47 8 44z' };
+const beside = (q, x) => ({ p: q.p.clone().addScaledVector(V3().crossVectors(q.t, q.u), x), t: q.t, u: q.u });
+// three ways apart and back together: one dips under the ground, one runs straight, one climbs and rolls. m = -1 turns it all over
+function fork3(fA, m, stage, low, mid, high, o = {}) {
+  const { a = 40, b = -70, c = 50, w = 0 } = o, M = Turtle.from(fA, 0).st(140).turn(a * m, 130).st(40).mark('under', 60, 20).st(100 + w).turn(b * m, 190).st(60).mark('under', 60, 0).st(90).turn(c * m, 150), fB = M.f[M.len];
+  const L = Turtle.from(fA, -5 * m).st(26).turn(-26 * m, 70, -8 * m).pitch(-30, 60).st(48).pitch(30, 60).turn(-24 * m, 80).turn(70 * m, 170, 22 * m).pitch(6, 30).turn(55 * m, 150, 20 * m).pitch(24, 60).st(20).to(fB, -5 * m, 1.05);
+  const H = Turtle.from(fA, 5 * m).st(26).turn(20 * m, 60, 8 * m).pitch(26, 60).st(60).pitch(-26, 70).turn(36 * m, 120).roll(360 * m, 170, 'twist').turn(-95 * m, 200, -24 * m).pitch(-14, 50).st(20).to(fB, 5 * m, 1.1);
+  const R = [new Rail(low.id, stage, L, { world: 'cave', side: -m, ...low }), new Rail(mid.id, stage, M, mid), new Rail(high.id, stage, H, { side: m, ...high })]; for (const r of R) r.open = r.close = true; return { R: m > 0 ? R : R.reverse(), f: fB };
+}
+// three ways down from the heights: a tube, a comet road for the last lap, and a coil
+function sky3(fD, m, stage, tube, comet, coil, o = {}) {
+  const { turn = 400, drop = 34 } = o, rb = Turtle.from(fD, 5 * m).st(30).turn(30 * m, 80).helix(turn * m, drop, 420, 28 * m).roll(360 * m, 190, 'twist').turn(-20 * m, 80).st(60), fE = beside(rb.f[rb.len], -5 * m);
+  const tb = Turtle.from(fD, -5 * m).st(40).turn(-18 * m, 70).pitch(12, 60).turn(80 * m, 190, 18 * m).pitch(-24, 90).turn(70 * m, 150, 14 * m).pitch(12, 40).st(40).to(fE, -5 * m, .9), cm = Turtle.from(fD, 0).st(40).pitch(48, 70).st(90).pitch(-48, 70).turn(100 * m, 200, 24 * m).roll(360 * m, 170, 'twist').to(fE, 0, 1.1);
+  const R = [new Rail(tube.id, stage, tb, { look: 'sky', side: -m, tube: [70, tb.len - 70], ...tube }), new Rail(comet.id, stage, cm, { look: 'neon', last: true, ...comet }), new Rail(coil.id, stage, rb, { look: 'sky', side: m, ...coil })]; for (const r of R) r.open = r.close = true; return { R: m > 0 ? R : R.reverse(), f: fE };
+}
+const TRACKS = [
+  { id: 'garden', name: 'สวนยักษ์', about: 'ถ้ำ ท่อ และเมืองแผงวงจร', world: 'garden', build(add) {
   // 0 garden
-  const a = new Turtle(V3(0, 16, 0)).st(150).turn(55, 170).pitch(-7, 40).st(60).pitch(7, 40).turn(-85, 210, -20).pitch(8, 40).st(50).pitch(-8, 40).st(40), A = add(new Rail('garden', 0, a, { name: 'สวนยักษ์', breaks: [[384, 402]] }))[0], fA = a.f[a.len];
-  // 1 three ways through it
-  const m = Turtle.from(fA, 0).st(60).pitch(-6, 40).st(40).turn(40, 130).pitch(6, 40).mark('under', 60, 20).st(100).turn(-70, 190).st(60).mark('under', 60, 0).st(90).turn(50, 150), fB = m.f[m.len];
-  const u = Turtle.from(fA, -5).st(26).turn(-26, 70, -8).pitch(-30, 60).st(48).pitch(30, 60).turn(-24, 80).turn(70, 170, 22).pitch(6, 30).turn(55, 150, 20).pitch(24, 60).st(20).to(fB, -5, 1.05);
-  const h = Turtle.from(fA, 5).st(26).turn(20, 60, 8).pitch(26, 60).st(60).pitch(-26, 70).turn(36, 120).roll(360, 170, 'twist').turn(-95, 200, -24).pitch(-14, 50).st(20).to(fB, 5, 1.1);
-  add(new Rail('under', 1, u, { name: 'ลงใต้ดิน', world: 'cave', side: -1, open: true, close: true }), new Rail('mid', 1, m, { name: 'ลอดสะพาน', open: true, close: true }), new Rail('high', 1, h, { name: 'ทางกระดาษ', look: 'paper', side: 1, open: true, close: true }));
-  // 2 loop and roll
-  const l = Turtle.from(fB, 0).st(110).loop(27, 25).st(80).turn(35, 110).pitch(10, 40).roll(-360, 230, 'twist').pitch(-10, 40).st(70), fC = l.f[l.len]; add(new Rail('loop', 2, l, { name: 'ตีลังกา' }));
-  // 3 over the pond on paper wings
-  const f = Turtle.from(fC, 0).st(60).pitch(24, 50).st(16), a0 = f.len; f.mark('leap', 190).pitch(-44, 210).mark('fly', 640, 0).pitch(20, 60).turn(75, 240, 34).pitch(32, 90).turn(-60, 170, -30).pitch(-32, 90); const a1 = f.len; f.st(70); const fD = f.f[f.len]; add(new Rail('fly', 3, f, { name: 'กระดาษเหาะ', look: 'sky', air: [[a0, a1]] }));
-  // 4 roads in the clouds
-  const rb = Turtle.from(fD, 5).st(30).turn(30, 80).helix(400, 34, 420, 28).roll(360, 190, 'twist').turn(-20, 80).st(60), fE = (() => { const q = rb.f[rb.len]; return { p: q.p.clone().addScaledVector(V3().crossVectors(q.t, q.u), -5), t: q.t, u: q.u }; })();
-  const tb = Turtle.from(fD, -5).st(40).turn(-18, 70).pitch(12, 60).turn(80, 190, 18).pitch(-24, 90).turn(70, 150, 14).pitch(12, 40).st(40).to(fE, -5, .9);
-  const cm = Turtle.from(fD, 0).st(40).pitch(48, 70).st(90).pitch(-48, 70).turn(100, 200, 24).roll(360, 170, 'twist').to(fE, 0, 1.1);
-  add(new Rail('tube', 4, tb, { name: 'ท่อแก้ว', look: 'sky', side: -1, open: true, close: true, tube: [70, tb.len - 70] }), new Rail('comet', 4, cm, { name: 'ทางดาวตก', look: 'neon', open: true, close: true, last: true }), new Rail('ribbon', 4, rb, { name: 'เกลียวฟ้า', look: 'sky', side: 1, open: true, close: true }));
-  // 5 straight down into the gate
-  const d = Turtle.from(fE, 0).st(50).mark('dive', 250).pitch(-72, 80).st(80).pitch(60, 90).st(40); add(new Rail('dive', 5, d, { name: 'ดิ่ง', look: 'sky' }));
-  // 6 the other dimension
-  const n = new Turtle(V3(6000, 0, 0)).st(90).roll(180, 130, 'flip').st(60).bend(50, 150).roll(180, 120, 'flip').turn(-70, 180, -24).loop(30, 26).st(40).loop(30, 26).turn(60, 150, 24).pitch(-20, 60).roll(360, 200, 'twist').pitch(20, 60).st(100); add(new Rail('neon', 6, n, { name: 'ทะลุมิติ', look: 'neon', world: 'neon' }));
-  // 7 home straight
-  add(new Rail('home', 7, new Turtle(V3(0, 16, -380)).st(380), { name: 'ทางตรงสุดท้าย', breaks: [[190, 208]] }));
-  let at = 0; const nom = S.map(r => r.reduce((t, q) => t + q.len, 0) / r.length), from = nom.map(q => (at += q) - q); return { stages: S, nom, from, total: at, all: S.flat(), GATE: 70, id: Object.fromEntries(S.flat().map(q => [q.id, q])) };
-})();
+    const a = new Turtle(V3(0, 16, 0)).st(150).turn(55, 170).pitch(-7, 40).st(60).pitch(7, 40).turn(-85, 210, -20).pitch(8, 40).st(50).pitch(-8, 40).st(40), A = add(new Rail('garden', 0, a, { name: 'สวนยักษ์', breaks: [[384, 402]] }))[0], fA = a.f[a.len];
+    // 1 three ways through it
+    const m = Turtle.from(fA, 0).st(60).pitch(-6, 40).st(40).turn(40, 130).pitch(6, 40).mark('under', 60, 20).st(100).turn(-70, 190).st(60).mark('under', 60, 0).st(90).turn(50, 150), fB = m.f[m.len];
+    const u = Turtle.from(fA, -5).st(26).turn(-26, 70, -8).pitch(-30, 60).st(48).pitch(30, 60).turn(-24, 80).turn(70, 170, 22).pitch(6, 30).turn(55, 150, 20).pitch(24, 60).st(20).to(fB, -5, 1.05);
+    const h = Turtle.from(fA, 5).st(26).turn(20, 60, 8).pitch(26, 60).st(60).pitch(-26, 70).turn(36, 120).roll(360, 170, 'twist').turn(-95, 200, -24).pitch(-14, 50).st(20).to(fB, 5, 1.1);
+    add(new Rail('under', 1, u, { name: 'ลงใต้ดิน', world: 'cave', side: -1, open: true, close: true, sign: ['ผลึกและทางคดเคี้ยว', 'M4 10h40v5H4zM21 18h6v13h8L24 44 13 31h8z'] }), new Rail('mid', 1, m, { name: 'ลอดสะพาน', sign: ['สั้นที่สุด', 'M3 14c12-8 30-8 42 0v6h-4v20h-6V26c0-14-22-14-22 0v14H7V20H3z'], open: true, close: true }), new Rail('high', 1, h, { name: 'ทางกระดาษ', sign: ['สูงและตีเกลียว', 'M3 25 45 6 32 42l-10-10-6 8-1-13z'], look: 'paper', side: 1, open: true, close: true }));
+    // 2 loop and roll
+    const l = Turtle.from(fB, 0).st(110).loop(27, 25).st(80).turn(35, 110).pitch(10, 40).roll(-360, 230, 'twist').pitch(-10, 40).st(70), fC = l.f[l.len]; add(new Rail('loop', 2, l, { name: 'ตีลังกา' }));
+    // 3 over the pond on paper wings
+    const f = Turtle.from(fC, 0).st(60).pitch(24, 50).st(16), a0 = f.len; f.mark('leap', 190).pitch(-44, 210).mark('fly', 640, 0).pitch(20, 60).turn(75, 240, 34).pitch(32, 90).turn(-60, 170, -30).pitch(-32, 90); const a1 = f.len; f.st(70); const fD = f.f[f.len]; add(new Rail('fly', 3, f, { name: 'กระดาษเหาะ', look: 'sky', air: [[a0, a1]] }));
+    // 4 roads in the clouds
+    const rb = Turtle.from(fD, 5).st(30).turn(30, 80).helix(400, 34, 420, 28).roll(360, 190, 'twist').turn(-20, 80).st(60), fE = (() => { const q = rb.f[rb.len]; return { p: q.p.clone().addScaledVector(V3().crossVectors(q.t, q.u), -5), t: q.t, u: q.u }; })();
+    const tb = Turtle.from(fD, -5).st(40).turn(-18, 70).pitch(12, 60).turn(80, 190, 18).pitch(-24, 90).turn(70, 150, 14).pitch(12, 40).st(40).to(fE, -5, .9);
+    const cm = Turtle.from(fD, 0).st(40).pitch(48, 70).st(90).pitch(-48, 70).turn(100, 200, 24).roll(360, 170, 'twist').to(fE, 0, 1.1);
+    add(new Rail('tube', 4, tb, { name: 'ท่อแก้ว', sign: ['ไต่ผนังได้', 'M24 4a20 20 0 1 1 0 40 20 20 0 0 1 0-40zm0 6a14 14 0 1 0 0 28 14 14 0 0 0 0-28zM21 31h6v6h-6z'], look: 'sky', side: -1, open: true, close: true, tube: [70, tb.len - 70] }), new Rail('comet', 4, cm, { name: 'ทางดาวตก', sign: ['เปิดเฉพาะรอบสุดท้าย', 'M24 3l6 13 14 2-10 10 2 15-12-7-12 7 2-15L4 18l14-2z'], look: 'neon', open: true, close: true, last: true }), new Rail('ribbon', 4, rb, { name: 'เกลียวฟ้า', sign: ['วนลงแล้วม้วนกลับหัว', 'M8 38c22 4 34-6 32-14S20 12 15 20s12 11 17 6l3 5c-9 8-30 3-26-9S38 3 45 18 34 47 8 44z'], look: 'sky', side: 1, open: true, close: true }));
+    // 5 straight down into the gate
+    const d = Turtle.from(fE, 0).st(50).mark('dive', 250).pitch(-72, 80).st(80).pitch(60, 90).st(40); add(new Rail('dive', 5, d, { name: 'ดิ่ง', look: 'sky' }));
+    // 6 the other dimension
+    const n = new Turtle(V3(6000, 0, 0)).st(90).roll(180, 130, 'flip').st(60).bend(50, 150).roll(180, 120, 'flip').turn(-70, 180, -24).loop(30, 26).st(40).loop(30, 26).turn(60, 150, 24).pitch(-20, 60).roll(360, 200, 'twist').pitch(20, 60).st(100); add(new Rail('neon', 6, n, { name: 'ทะลุมิติ', look: 'neon', world: 'neon', warp: true }));
+    // 7 home straight
+    add(new Rail('home', 7, new Turtle(V3(0, 16, -380)).st(380), { name: 'ทางตรงสุดท้าย', home: true, warp: true, breaks: [[190, 208]] }));
+  } },
+  { id: 'counter', name: 'เคาน์เตอร์น้ำล้น', about: 'น้ำไหลเร็วแต่ลื่น อุโมงค์ชีส', world: 'kitchen', build(add) {
+    const a = new Turtle(V3(0, 16, 0)).st(210).pitch(5, 40).pitch(-10, 70).pitch(5, 40).turn(-50, 160).st(60).turn(65, 180, 20).st(60); add(new Rail('k1a', 0, a, { name: 'เขียงออกตัว', look: 'board', breaks: [[262, 280]] }));
+    const F = fork3(a.f[a.len], -1, 1, { id: 'k1cheese', name: 'อุโมงค์ชีส', look: 'board', sign: ['ลอดใต้เคาน์เตอร์', ICO.down] }, { id: 'k1plate', name: 'ลอดกองจาน', look: 'tile', sign: ['สั้นที่สุด', ICO.arch] }, { id: 'k1pasta', name: 'เส้นสปาเกตตี', look: 'pasta', sign: ['สูงและตีเกลียว', ICO.wave] }, { a: 30, b: -55, c: 45 }); add(...F.R);
+    const l = Turtle.from(F.f, 0).st(80).loop(24, 23).st(46).loop(24, 23).st(60).turn(-45, 130).st(50); add(new Rail('k1loop', 2, l, { name: 'ตะกร้อตีลังกา', look: 'steel' }));
+    const c = Turtle.from(l.f[l.len], 0).st(50).pitch(20, 60).st(150).pitch(-20, 60).turn(-40, 110).helix(-400, 46, 460, -26).st(70); add(new Rail('k1slide', 3, c, { name: 'สไลเดอร์น้ำล้น', look: 'water', flood: true }));
+    const f = Turtle.from(c.f[c.len], 0).st(60).pitch(24, 50).st(16), a0 = f.len; f.mark('leap', 190).pitch(-42, 200).mark('fly', 300, 0).pitch(18, 60).turn(50, 200, 26).pitch(20, 70).pitch(-20, 70); const a1 = f.len; f.st(70); add(new Rail('k1fly', 4, f, { name: 'ร่อนข้ามอ่าง', look: 'sky', air: [[a0, a1]] }));
+    const d = Turtle.from(f.f[f.len], 0).st(50).mark('dive', 160).pitch(-50, 80).pitch(50, 80).st(40); add(new Rail('k1drain', 5, d, { name: 'ลงท่ออ่าง', look: 'steel' }));
+    const n = new Turtle(V3(6000, 0, 0)).st(90).turn(50, 170, 18).pitch(-16, 60).st(40).pitch(16, 60).roll(360, 200, 'twist').turn(-80, 220, -20).pitch(14, 60).turn(60, 170, 16).pitch(-14, 60).loop(28, 25).st(60).turn(-60, 180, -16).st(110); add(new Rail('k1pipe', 6, n, { name: 'ท่อใต้น้ำ', look: 'pipe', world: 'neon', mood: 'deep', set: 'deep', warp: true, tube: [70, n.len - 80], wet: true }));
+    add(new Rail('k1home', 7, new Turtle(V3(0, 16, -380)).st(380), { name: 'ทางตรงสุดท้าย', look: 'board', home: true, warp: true, breaks: [[190, 208]] }));
+  } },
+  { id: 'stove', name: 'เตาไฟเดือด', about: 'เปลวไฟติดดับเป็นจังหวะ', world: 'kitchen', build(add) {
+    const a = new Turtle(V3(0, 16, 0)).st(220).turn(60, 180).pitch(5, 40).st(90).pitch(-5, 40).turn(-45, 130).st(50); add(new Rail('k2a', 0, a, { name: 'หน้าเตา', look: 'stone', fire: true, breaks: [[456, 474]] }));
+    const l = Turtle.from(a.f[a.len], 0).st(80).loop(28, 25).st(70).roll(360, 200, 'twist').st(70).turn(30, 100); add(new Rail('k2loop', 1, l, { name: 'วนก้นหม้อ', look: 'steel', fire: true })); const fB = l.f[l.len];
+    const w = Turtle.from(fB, 5).st(40).turn(24, 80).pitch(24, 60).st(70).pitch(-24, 60).turn(-70, 200, -26).roll(-360, 180, 'twist').turn(-20, 90).pitch(-15, 60).st(60).pitch(15, 60).st(60), fC = beside(w.f[w.len], -5), v = Turtle.from(fB, -5).st(50).turn(-20, 80).st(70).mark('under', 120, 0).st(120).turn(-10, 60).st(40).to(fC, -5, 1);
+    add(new Rail('k2pan', 2, v, { name: 'ลอดกระทะ', look: 'stone', side: -1, open: true, close: true, fire: true, sign: ['เตาไฟเยอะ ทางสั้น', ICO.arch] }), new Rail('k2lid', 2, w, { name: 'ขอบฝาหม้อ', look: 'steel', side: 1, open: true, close: true, sign: ['สูงและตีเกลียว', ICO.wave] }));
+    const c = Turtle.from(fC, 0).st(60).turn(35, 110).helix(430, -58, 520, 26).st(80); add(new Rail('k2steam', 3, c, { name: 'เกลียวไอน้ำ', look: 'sky' }));
+    const S = sky3(c.f[c.len], -1, 4, { id: 'k2pipe', name: 'ท่อดูดควัน', sign: ['ไต่ผนังได้', ICO.tube] }, { id: 'k2comet', name: 'ทางประกายไฟ', sign: ['เปิดเฉพาะรอบสุดท้าย', ICO.star] }, { id: 'k2noodle', name: 'เส้นบะหมี่', look: 'pasta', sign: ['วนลงแล้วม้วนกลับหัว', ICO.coil] }, { turn: 380, drop: 30 }); add(...S.R);
+    const d = Turtle.from(S.f, 0).st(50).mark('dive', 150).pitch(-42, 80).pitch(42, 80).st(40); add(new Rail('k2dive', 5, d, { name: 'ดิ่งเข้าเตาอบ', look: 'stone' }));
+    const n = new Turtle(V3(6000, 0, 0)).st(100).turn(-60, 170, -20).st(60).loop(30, 26).st(60).turn(80, 210, 24).pitch(-16, 60).roll(-360, 200, 'twist').pitch(16, 60).st(60).turn(-50, 150, -18).roll(180, 120, 'flip').st(50).roll(180, 120, 'flip').st(110); add(new Rail('k2oven', 6, n, { name: 'ในเตาอบ', look: 'ember', world: 'neon', mood: 'oven', set: 'oven', warp: true, fire: true }));
+    add(new Rail('k2home', 7, new Turtle(V3(0, 16, -380)).st(380), { name: 'ทางตรงสุดท้าย', look: 'stone', home: true, warp: true, breaks: [[190, 208]] }));
+  } },
+  { id: 'fridge', name: 'ตู้เย็นขั้วโลก', about: 'ถ้ำน้ำแข็งและช่องแช่แข็ง', world: 'fridge', build(add) {
+    const a = new Turtle(V3(0, 16, 0)).st(210).turn(-35, 130).turn(70, 220, 20).turn(-35, 130).st(60); add(new Rail('k3a', 0, a, { name: 'ชั้นนม', look: 'ice', wet: true, breaks: [[690, 708]] }));
+    const f = Turtle.from(a.f[a.len], 0).st(50).pitch(24, 50).st(16), a0 = f.len; f.mark('leap', 190).pitch(-40, 200).mark('fly', 420, 0).pitch(16, 60).turn(-60, 210, -30).turn(60, 180, 28); const a1 = f.len; f.st(70); add(new Rail('k3fly', 1, f, { name: 'ร่อนข้ามชั้นวาง', look: 'ice', air: [[a0, a1]] }));
+    const c = Turtle.from(f.f[f.len], 0).st(60).helix(380, 22, 420, 28).roll(-360, 190, 'twist').st(90); add(new Rail('k3coil', 2, c, { name: 'ลานน้ำแข็งเกลียว', look: 'ice', wet: true }));
+    const F = fork3(c.f[c.len], 1, 3, { id: 'k3cave', name: 'ถ้ำน้ำแข็ง', look: 'ice', sign: ['ลอดใต้ชั้นวาง', ICO.down] }, { id: 'k3egg', name: 'แผงไข่', look: 'ice', sign: ['สั้นที่สุด', ICO.arch] }, { id: 'k3milk', name: 'ทางนมหก', look: 'paper', sign: ['สูงและตีเกลียว', ICO.wave] }, { a: 45, b: -60, c: 30 }); add(...F.R);
+    const l = Turtle.from(F.f, 0).st(80).loop(25, 23).st(40).loop(29, 25).st(60).turn(40, 130).pitch(18, 60).st(90).pitch(-18, 60).st(40); add(new Rail('k3loop', 4, l, { name: 'วงน้ำแข็งคู่', look: 'ice' }));
+    const d = Turtle.from(l.f[l.len], 0).st(50).mark('dive', 140).pitch(-38, 70).pitch(38, 70).st(40); add(new Rail('k3dive', 5, d, { name: 'ดิ่งเข้าช่องแข็ง', look: 'ice' }));
+    const n = new Turtle(V3(6000, 0, 0)).st(90).roll(360, 200, 'twist').turn(70, 200, 24).pitch(18, 70).st(40).pitch(-18, 70).helix(-360, 44, 420, -26).st(50).loop(28, 25).turn(60, 170, 22).roll(-360, 190, 'twist').st(110); add(new Rail('k3freeze', 6, n, { name: 'ช่องแช่แข็ง', look: 'ice', world: 'neon', mood: 'freezer', set: 'ice', warp: true, wet: true }));
+    add(new Rail('k3home', 7, new Turtle(V3(0, 16, -380)).st(380), { name: 'ทางตรงสุดท้าย', look: 'ice', home: true, warp: true, wet: true, breaks: [[190, 208]] }));
+  } }
+];
+let COURSE, TRACK; function buildCourse(k) {
+  const S = []; TRACK = TRACKS[k]; TRACK.build((...r) => { S.push(r); return r; }); let at = 0; const nom = S.map(r => r.reduce((t, q) => t + q.len, 0) / r.length), from = nom.map(q => (at += q) - q), all = S.flat();
+  for (const r of all) r.exit = S[(r.stage + 1) % S.length].some(q => q.warp); const cave = all.find(r => r.world === 'cave'); COURSE = { k, stages: S, nom, from, total: at, all, GATE: 70, cave, id: Object.fromEntries(all.map(q => [q.id, q])) };
+}
+buildCourse(0);
 const progress = (rail, s) => COURSE.from[rail.stage] + clamp(s / rail.len, 0, 1) * COURSE.nom[rail.stage];
 const waysTo = (rail, lap) => { const L = COURSE.stages[(rail.stage + 1) % COURSE.stages.length]; return L.some(q => q.last) && !(LAPS > 1 && lap >= LAPS - 1) ? L.filter(q => !q.last) : L; };   // the comet road opens on the last lap

@@ -12,10 +12,10 @@ let lock = null; async function stayAwake(on) { try { if (on && !lock) { lock = 
 // One extra history entry exists only while there is something to go back from; without it the phone closes the game itself.
 const racing = () => (state === 'race' || state === 'count') && !me?.done; let guard = false, undoing = false; const useBack = !framed && !apple;
 function syncBack() {
-  stayAwake(racing()); if (!useBack || undoing) return; const need = racing() || !$('settings').hidden || tuning;
+  stayAwake(racing()); if (!useBack || undoing) return; const need = racing() || !$('settings').hidden || !$('tracks').hidden || tuning;
   if (need && !guard) { history.pushState({ game: 1 }, ''); guard = true; } else if (!need && guard) { undoing = true; history.back(); }
 }
-addEventListener('popstate', () => { guard = false; if (undoing) { undoing = false; syncBack(); return; } if (!$('settings').hidden) closeSettings(); else if (tuning) closeTune(); else if (racing()) pause(); syncBack(); });
+addEventListener('popstate', () => { guard = false; if (undoing) { undoing = false; syncBack(); return; } if (!$('settings').hidden) closeSettings(); else if (!$('tracks').hidden) closeTracks(); else if (tuning) closeTune(); else if (racing()) pause(); syncBack(); });
 if (history.state?.game) history.replaceState(null, '');
 
 function leave() {
@@ -28,6 +28,10 @@ $('quit').onclick = $('quit2').onclick = $('quit3').onclick = leave;
 // ---- settings ------------------------------------------------------------------------------------
 const LAPN = [1, 2, 3]; $('lapPick').replaceChildren(...LAPN.map(n => { const b = document.createElement('button'); b.textContent = n; b.setAttribute('aria-label', n + ' รอบ'); b.setAttribute('aria-pressed', n === LAPS); b.onclick = () => { LAPS = n; store.set('laps3', n); for (const o of $('lapPick').children) o.setAttribute('aria-pressed', o === b); }; return b; }));
 $('pick').replaceChildren(...CARS.map((c, i) => { const b = document.createElement('button'); b.style.setProperty('--c', '#' + c.glow.toString(16).padStart(6, '0')); b.innerHTML = `<i></i><span>${c.name}</span>`; b.setAttribute('aria-pressed', i === profile.pick); b.onclick = () => { if (i !== profile.pick) choose(i); }; return b; }));
+{ const P = $('pick'), by = d => P.scrollBy({ left: d * P.clientWidth * .7, behavior: 'smooth' }), ends = () => { $('pickL').disabled = P.scrollLeft < 4; $('pickR').disabled = P.scrollLeft > P.scrollWidth - P.clientWidth - 4; }; $('pickL').onclick = () => by(-1); $('pickR').onclick = () => by(1); P.addEventListener('scroll', ends, { passive: true }); addEventListener('resize', ends); P.addEventListener('wheel', e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) P.scrollLeft += e.deltaY; }, { passive: true }); setTimeout(ends, 500); }
+function openTracks() { $('trackL').replaceChildren(...TRACKS.map((T, k) => { const b = document.createElement('button'), t = profile.best[bestKey(T)]; b.innerHTML = `<img src="assets/track-${T.id}.webp" alt="" width="320" height="180"><b>${T.name}</b><small>${T.about}</small><em>${t ? `ดีที่สุด ${clockT(t)}` : 'ยังไม่มีสถิติ'} (${LAPS} รอบ)</em>`; b.setAttribute('aria-pressed', k === COURSE.k); b.onclick = () => { closeTracks(); moveTo(k); }; return b; })); $('tracks').hidden = false; syncBack(); $('trackL').children[COURSE.k].focus({ preventScroll: true }); }
+function closeTracks() { $('tracks').hidden = true; syncBack(); $('toTrack').focus({ preventScroll: true }); }
+$('toTrack').onclick = openTracks; $('trackX').onclick = closeTracks; $('tracks').addEventListener('click', e => { if (e.target === $('tracks')) closeTracks(); });
 const onoff = v => v ? 'เปิด' : 'ปิด', SENS = ['น้อย', 'ปกติ', 'มาก']; QN = ['ประหยัด', 'กลาง', 'สูงสุด']; let vib = store.get('vib', true);
 let openedBy = null; function openSettings(e) { openedBy = e?.currentTarget; paintSettings(); $('settings').hidden = false; syncBack(); $('done').focus({ preventScroll: true }); }
 function closeSettings() { $('settings').hidden = true; syncBack(); openedBy?.focus?.({ preventScroll: true }); }

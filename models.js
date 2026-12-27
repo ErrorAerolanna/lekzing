@@ -3,10 +3,19 @@ const unb64 = (s, T) => { const b = atob(s), u = new Uint8Array(b.length); for (
 const qx = (x, y = 0, z = 0) => new THREE.Quaternion().setFromEuler(new THREE.Euler(x, y, z, 'YXZ'));
 const flat01 = u => clamp(u, 0, 1), smooth = u => (u = flat01(u)) * u * (3 - 2 * u), overshoot = u => 1 + 2.3 * (flat01(u) - 1) ** 3 + 1.3 * (flat01(u) - 1) ** 2;
 const BODIES = ['vayu', 'asani', 'plerng', 'sila', 'hemant', 'ngao'];
+const C3 = (...h) => Object.fromEntries(['Main', 'Second', 'Accent', 'Glow'].slice(0, h.length).map((k, i) => { const c = new THREE.Color('#' + h[i]); return [k, [c.r, c.g, c.b]]; }));
 const CARS = [
   { id: 'vayu', name: 'วายุเหิน', glow: 0x5cffd0 }, { id: 'asani', name: 'อสนีบาต', glow: 0x49b8ff }, { id: 'plerng', name: 'เพลิงกัลป์', glow: 0xff7a1e }, { id: 'sila', name: 'ศิลาเหล็ก', glow: 0xffc02e },
-  { id: 'hemant', name: 'เหมันต์', glow: 0x7fd4ff }, { id: 'ngao', name: 'เงาราตรี', glow: 0xb060ff }
-];
+  { id: 'hemant', name: 'เหมันต์', glow: 0x7fd4ff }, { id: 'ngao', name: 'เงาราตรี', glow: 0xb060ff },
+  { id: 'payak', name: 'พยัคฆ์คำราม', glow: 0xffa51e, base: 'ngao', parts: { nose: 'asani', wing: 'sila', sidepods: 'plerng' }, col: C3('f4700c', '15110e', 'fff0d0', 'ffa51e'), pat: 4, patC: C3('14100c').Main },
+  { id: 'kwang', name: 'กว่างเหล็ก', glow: 0xa4ff3a, base: 'plerng', parts: { nose: 'sila', tail: 'ngao', wing: 'asani' }, col: C3('0c6a34', '0a2418', 'd4f02a', 'a4ff3a') },
+  { id: 'naga', name: 'นาคราช', glow: 0x2fe8ff, base: 'hemant', parts: { nose: 'vayu', tail: 'plerng', sidepods: 'ngao' }, col: C3('078f86', '0a2f56', 'ffc83a', '2fe8ff'), pat: 3 },
+  { id: 'paksa', name: 'ปักษาทอง', glow: 0xffd23a, base: 'vayu', parts: { nose: 'hemant', tail: 'asani', wheels: 'hemant' }, col: C3('b50d22', 'f0ab1a', 'fff0b8', 'ffd23a'), pat: 6 },
+  { id: 'daohang', name: 'ดาวหาง', glow: 0x9a86ff, base: 'asani', parts: { nose: 'vayu', fenders: 'hemant', wing: 'ngao' }, col: C3('eef1fa', '232a86', 'ff4fb0', '9a86ff'), pat: 1 },
+  { id: 'chang', name: 'ช่างเหล็ก', glow: 0xffb21e, base: 'sila', parts: { nose: 'plerng', tail: 'asani', wing: 'plerng' }, col: { ...C3('f5b400', '23262c', '9aa6b4', 'ffb21e'), Metal: [.6, .64, .7] }, pat: 7, patC: C3('1a1c20').Main },
+  { id: 'takatan', name: 'ตั๊กแตนมรณะ', glow: 0x4dffa0, base: 'ngao', parts: { nose: 'vayu', fenders: 'asani', tail: 'hemant' }, col: C3('4fae1c', '113c22', 'eaffb0', '4dffa0') },
+  { id: 'kwad', name: 'ลูกกวาดซ่า', glow: 0xff6ad0, base: 'plerng', parts: { nose: 'hemant', sidepods: 'vayu', wheels: 'vayu', wing: 'hemant' }, col: C3('ff5fa8', 'f7fbff', '4fe0e8', 'ff6ad0'), pat: 6 }
+], kinOf = id => CARS.find(c => c.id === id)?.base || id;
 
 // Shared by every machine: light from the place it stands in, a cutting plane with molten edges, and a scan-in edge.
 function machineMaterial(mat, extra) {
@@ -42,7 +51,8 @@ const paintExtra = kit => { const f = s => {
 // The robot wears its car's colours: its three paints are found in the baked picture and swapped, shading and scratches stay.
 const robotPaint = () => { const u = { recol: { value: 0 }, from: { value: [0, 1, 2].map(() => new THREE.Color()) }, to: { value: [0, 1, 2].map(() => new THREE.Color()) } }, f = s => { Object.assign(s.uniforms, u); s.fragmentShader = 'uniform float recol; uniform vec3 from[3], to[3];\n' + s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
   if (recol > .5) { vec3 g = sqrt(max(diffuseColor.rgb, 0.)), acc = vec3(0.); float bw = 0., soft = 1. - smoothstep(.35, .7, texture2D(metalnessMap, vMetalnessMapUv).b); for (int i = 0; i < 3; i++) { vec3 s = sqrt(from[i]); float k = clamp(dot(g, s) / dot(s, s), .5, 1.2), w = smoothstep(.2, .07, length(g - s * k)); w *= w; acc += to[i] * k * k * w; bw += w; } diffuseColor.rgb = mix(diffuseColor.rgb, acc / max(bw, .001), min(1., bw) * soft); }`); }; f.key = 'robo'; f.u = u; return f; };
-function dressRobot(robot, kit, glow) { const u = robot.mat.userData.paint, D = raws[robot.id]?.d.colors; if (!u || !D) return; const R = ['Main', 'Second', 'Accent']; u.recol.value = R.some(r => D[r].some((v, i) => Math.abs(v - kit.col[r][i]) > .002)) ? 1 : 0; R.forEach((r, i) => { u.from.value[i].setRGB(...D[r]); u.to.value[i].setRGB(...kit.col[r]); }); robot.mat.emissive.set(glow).multiplyScalar(robot.id === 'vayu' ? 3.4 : 4); robot.mat.userData.u.glow.value.set(glow); }
+function dressRobot(robot, kit, glow) { const u = robot.mat.userData.paint, D = raws[robot.id]?.d.colors; if (!u || !D) return; const R = ['Main', 'Second', 'Accent']; u.recol.value = R.some(r => D[r].some((v, i) => Math.abs(v - kit.col[r][i]) > .002)) ? 1 : 0; R.forEach((r, i) => { u.from.value[i].setRGB(...D[r]); u.to.value[i].setRGB(...kit.col[r]); }); robot.mat.emissive.set(glow).multiplyScalar(robot.id === 'vayu' ? 3.4 : 4); robot.mat.userData.u.glow.value.set(glow);
+  if (robot.deco) { robot.lit.emissive.set(glow).multiplyScalar(3); for (const m of robot.deco) { const c = m.geometry.attributes.color; let i = 0; for (const [role, n] of m.userData.R) { const v = kit.col[role] || (role === 'Metal' ? [.62, .66, .72] : [.05, .05, .06]); for (let k = 0; k < n; k++) c.setXYZ(i++, ...v); } c.needsUpdate = true; } } }
 
 function skinned(geo, mat, bones, root) {
   const m = new THREE.SkinnedMesh(geo, mat), I = new THREE.Matrix4(); m.bind(new THREE.Skeleton(bones, bones.map(() => I)), I); m.frustumCulled = false; m.castShadow = true; m.receiveShadow = true; root.add(m); return m;
@@ -53,11 +63,11 @@ function skinIndex(geo, bone, n) { const a = new Uint16Array(n * 4), w = new Uin
 // A car is a list of nodes, one per part. Any part of any car fits any other, so a kit is put together from parts, colours and a pattern.
 const kits = {}, kitWait = {}, raws = {}, rawWait = {}, slotOf = n => n.replace(/_(front|rear|L|R)\b.*/, '');
 const loadRaw = (id, decal = true) => rawWait[id] ||= Promise.all([json(`models/${id}.json`), decal ? tex(`models/${id}.webp`, { colorSpace: THREE.SRGBColorSpace }) : null]).then(([d, map]) => raws[id] = { id, d, map, N: d.nodes.map(n => ({ n, slot: slotOf(n.n), p: unb64(n.p, Int16Array), m: unb64(n.m, Int8Array), c: unb64(n.c, Uint8Array), u: n.u ? unb64(n.u, Int16Array) : null, i: unb64(n.i, Uint16Array) })) });
-const specOf = id => { const c = CARS.find(c => c.id === id) || { id, glow: 0xffffff }; return { key: id, base: c.base || id, parts: c.parts || {}, col: c.col || {}, pat: c.pat || 0, glow: c.glow, lv: [] }; }, needs = s => [...new Set([s.base, ...Object.values(s.parts)])];
+const specOf = id => { const c = CARS.find(c => c.id === id) || { id, glow: 0xffffff }; return { key: id, id, patC: c.patC, base: c.base || id, parts: c.parts || {}, col: c.col || {}, pat: c.pat || 0, glow: c.glow, lv: [] }; }, needs = s => [...new Set([s.base, ...Object.values(s.parts)])];
 const loadKit = (id, decal = true) => kitWait[id] ||= Promise.all(needs(specOf(id)).map(q => loadRaw(q, decal))).then(() => kits[id] = makeKit(specOf(id)));
-const MATS = { Accent: [.3, 0, 0, 1], Dark: [.5, 0, 0, 0], Metal: [.25, 1, 0, 0], Main: [.28, 0, 0, 1], Glow: [.4, 0, 1, 0] };
+const MATS = { Accent: [.3, 0, 0, 1], Second: [.32, 0, 0, 1], Dark: [.5, 0, 0, 0], Metal: [.25, 1, 0, 0], Main: [.28, 0, 0, 1], Glow: [.4, 0, 1, 0] };
 // What an upgrade adds to the outside of the car, from the third level and again at the fifth.
-function extras(lv) {
+function extras(lv, deco) {
   const L = [], add = (bone, role, g, x, y, z, a = 0, b = 0, c = 0) => { g = g.index ? g : g; g.applyMatrix4(new THREE.Matrix4().compose(V3(x, y, z), qx(a, b, c), V3(1, 1, 1))); L.push({ bone, role, g }); }, both = f => { f(1); f(-1); }, tube = (r0, r1, l) => new THREE.CylinderGeometry(r0, r1, l, 12, 1), blade = (l, w, h = .05) => { const s = new THREE.Shape([new THREE.Vector2(0, 0), new THREE.Vector2(w, -l * .3), new THREE.Vector2(w * .2, l * .7)]); return new THREE.ExtrudeGeometry(s, { depth: h, bevelEnabled: false }).rotateX(Math.PI / 2); };
   const [mo = 0, we = 0, ar = 0, ty = 0, ga = 0] = lv;
   if (mo >= 3) both(s => { add('chassis', 'Metal', tube(.17, .13, .95), s * .5, .98, -2.2, -1.25); add('chassis', 'Glow', tube(.12, .12, .05), s * .5, 1.14, -2.66, -1.25); }); if (mo >= 5) both(s => { add('chassis', 'Metal', tube(.14, .1, .8), s * .86, .92, -2.15, -1.25, s * .12); add('chassis', 'Glow', tube(.1, .1, .05), s * .9, 1.05, -2.54, -1.25); });
@@ -65,16 +75,16 @@ function extras(lv) {
   if (ar >= 3) both(s => { add('chassis', 'Accent', new THREE.BoxGeometry(.14, .46, 1.15), s * 1.22, .66, .02, 0, 0, s * -.16); add('chassis', 'Metal', new THREE.BoxGeometry(.06, .16, .9), s * 1.31, .68, .02, 0, 0, s * -.16); }); if (ar >= 5) { add('chassis', 'Metal', new THREE.CapsuleGeometry(.1, 1.5, 4, 10), 0, .62, 2.42, 0, 0, Math.PI / 2); both(s => add('chassis', 'Metal', new THREE.CapsuleGeometry(.08, .5, 4, 8), s * .45, .45, 2.34, .5)); }
   for (const n of ['front_L', 'front_R', 'rear_L', 'rear_R']) { const s = n.endsWith('L') ? 1 : -1; if (ty >= 3) add('wheels_' + n, 'Glow', new THREE.TorusGeometry(.3, .035, 6, 20), s * .3, 0, 0, 0, Math.PI / 2); if (ty >= 5) for (let i = 0; i < 5; i++) add('wheels_' + n, 'Metal', new THREE.ConeGeometry(.06, .3, 5), s * .32, Math.cos(i * 1.2566) * .17, Math.sin(i * 1.2566) * .17, i * 1.2566); }
   if (ga >= 3) add('chassis', 'Glow', new THREE.OctahedronGeometry(.2).scale(.7, 1.6, .7), 0, 1.38, -1.02); if (ga >= 5) both(s => add('chassis', 'Glow', new THREE.OctahedronGeometry(.15).scale(.7, 1.6, .7), s * .34, 1.26, -1.12, 0, 0, s * -.35));
-  return L;
+  deco?.(add, both); return L;
 }
 function makeKit(spec) {
   const B = raws[spec.base], N = [], done = new Set(), col = { ...(B.d.colors || {}), ...spec.col }; for (const e of B.N) { const q = spec.parts[e.slot]; if (!q || q === spec.base || !raws[q]) { N.push({ e, R: B, own: true }); continue; } if (done.has(e.slot)) continue; done.add(e.slot); for (const f of raws[q].N) if (f.slot === e.slot) N.push({ e: f, R: raws[q] }); }
-  const X = extras(spec.lv || []); let V = 0, I = 0; for (const { e } of N) { V += e.c.length; I += e.i.length; } for (const x of X) { V += x.g.attributes.position.count; I += x.g.index ? x.g.index.count : x.g.attributes.position.count; }
+  const X = extras(spec.lv || [], DECO[spec.id]?.car); let V = 0, I = 0; for (const { e } of N) { V += e.c.length; I += e.i.length; } for (const x of X) { V += x.g.attributes.position.count; I += x.g.index ? x.g.index.count : x.g.attributes.position.count; }
   const pos = new Float32Array(V * 3), nor = new Int8Array(V * 4), cl = new Float32Array(V * 3), mat = new Float32Array(V * 4), duv = new Float32Array(V * 2), rest = new Float32Array(V * 4), bone = new Uint8Array(V), ix = new Uint32Array(I); let v = 0, q = 0; const skin = r => r === 'Main' ? 1 : r === 'Second' ? .6 : 0;
   N.forEach(({ e, R, own }, b) => { const roles = R.d.names || [], t = e.n.t; for (let i = 0; i < e.c.length; i++) { const k = e.c[i], w = v + i, c = col[roles[k]] || R.d.palette[k]; for (let a = 0; a < 3; a++) { pos[w * 3 + a] = e.p[i * 3 + a] * e.n.s; nor[w * 4 + a] = e.m[i * 3 + a]; cl[w * 3 + a] = c[a]; rest[w * 4 + a] = pos[w * 3 + a] + t[a]; } rest[w * 4 + 3] = skin(roles[k]); mat.set(R.d.mats[k], w * 4); const dec = own && e.u; duv[w * 2] = dec ? e.u[i * 2] / 16000 : -1; duv[w * 2 + 1] = dec ? e.u[i * 2 + 1] / 16000 : 1; bone[w] = b; } for (let i = 0; i < e.i.length; i++) ix[q++] = e.i[i] + v; v += e.c.length; });
   for (const x of X) { const b = N.findIndex(n => n.e.n.n === x.bone), t = N[b].e.n.t, wheel = x.bone[0] === 'w', P = x.g.attributes.position, M = x.g.attributes.normal, c = col[x.role] || [.6, .6, .6]; for (let i = 0; i < P.count; i++) { const w = v + i, p = [P.getX(i), P.getY(i), P.getZ(i)], m = [M.getX(i), M.getY(i), M.getZ(i)]; for (let a = 0; a < 3; a++) { pos[w * 3 + a] = p[a] - (wheel ? 0 : t[a]); rest[w * 4 + a] = pos[w * 3 + a] + t[a]; nor[w * 4 + a] = Math.round(m[a] * 127); cl[w * 3 + a] = c[a]; } mat.set(MATS[x.role], w * 4); duv[w * 2] = -1; duv[w * 2 + 1] = 1; bone[w] = b; } const n = x.g.index ? x.g.index.count : P.count; for (let i = 0; i < n; i++) ix[q++] = (x.g.index ? x.g.index.getX(i) : i) + v; v += P.count; x.g.dispose(); }
   const g = new THREE.BufferGeometry(), at = (n, a, s, nm) => g.setAttribute(n, new THREE.BufferAttribute(a, s, nm)); at('position', pos, 3); at('normal', nor, 4, true); at('color', cl, 3); at('aMat', mat, 4); at('duv', duv, 2); at('aRest', rest, 4); g.setIndex(new THREE.BufferAttribute(ix, 1)); skinIndex(g, bone, V);
-  const d = { nodes: N.map(n => ({ n: n.e.n.n, t: n.e.n.t })) }; return { key: spec.key, d, g, map: B.map, names: d.nodes.map(n => n.n), pat: spec.pat || 0, patC: col.Accent || [1, 1, 1], glow0: B.d.colors?.Glow || [1, 1, 1], col, base: spec.base };
+  const d = { nodes: N.map(n => ({ n: n.e.n.n, t: n.e.n.t })) }; return { key: spec.key, d, g, map: B.map, names: d.nodes.map(n => n.n), pat: spec.pat || 0, patC: spec.patC || col.Accent || [1, 1, 1], glow0: B.d.colors?.Glow || [1, 1, 1], col, base: spec.base };
 }
 function paintMaterial(kit, glow) { const m = machineMaterial(TIER < 2 ? new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide }) : new THREE.MeshPhysicalMaterial({ vertexColors: true, clearcoat: kit.map ? 1 : 0, clearcoatRoughness: .06, side: THREE.DoubleSide }), paintExtra(kit)); m.userData.u.glow.value.set(glow); return m; }
 
@@ -92,11 +102,19 @@ const robotData = {}, robotShape = id => robotData[id] ||= json(`models/${id}_ro
   const p16 = unb64(d.p, Int16Array), n8 = unb64(d.m, Int8Array), k = unb64(d.k, Uint8Array), V = k.length, pos = new Float32Array(V * 3), nor = new Int8Array(V * 4); for (let i = 0; i < V * 3; i++) pos[i] = p16[i] * d.s / 32767; for (let i = 0; i < V; i++) for (let a = 0; a < 3; a++) nor[i * 4 + a] = n8[i * 3 + a];
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 4, true)); g.setAttribute('uv', new THREE.BufferAttribute(unb64(d.u, Uint16Array), 2, true)); g.setIndex(new THREE.BufferAttribute(unb64(d.i, Uint16Array), 1)); skinIndex(g, k, V); return { d, g };
 });
-// mini: the lighter copy the rivals wear
-async function loadRobot(id = 'vayu', mini = false) {
-  const f = `models/${id}_${mini ? 'mini' : 'robot'}_`, [{ d, g }, map, normalMap, orm, emissiveMap] = await Promise.all([robotShape(id), tex(f + 'base.webp', { colorSpace: THREE.SRGBColorSpace }), mini ? null : tex(f + 'normal.webp'), tex(f + 'orm.webp'), tex(f + 'emissive.webp')]);
-  const paint = robotPaint(), mat = machineMaterial(new THREE.MeshStandardMaterial({ map, normalMap, roughnessMap: orm, metalnessMap: orm, aoMap: orm, roughness: 1, metalness: 1, emissiveMap, emissive: new THREE.Color(CARS.find(c => c.id === id).glow).multiplyScalar(id === 'vayu' ? 3.4 : 4), side: THREE.DoubleSide }), paint); mat.userData.paint = paint.u;
-  mat.userData.u.glow.value.set(CARS.find(c => c.id === id).glow); return new Robot(d, g, mat, id);
+// mini: the lighter copy the rivals wear. Pictures and shapes are shared; every robot has its own paint.
+const robotBits = {}, robotReady = (base, mini) => { const f = `models/${base}_${mini ? 'mini' : 'robot'}_`; return robotBits[f] ||= Promise.all([robotShape(base), tex(f + 'base.webp', { colorSpace: THREE.SRGBColorSpace }), mini ? null : tex(f + 'normal.webp'), tex(f + 'orm.webp'), tex(f + 'emissive.webp')]).then(v => robotBits[f + '!'] = v); };
+function makeRobot(id, mini = false) {
+  const base = kinOf(id), [{ d, g }, map, normalMap, orm, emissiveMap] = robotBits[`models/${base}_${mini ? 'mini' : 'robot'}_!`], glow = CARS.find(c => c.id === id).glow;
+  const paint = robotPaint(), mat = machineMaterial(new THREE.MeshStandardMaterial({ map, normalMap, roughnessMap: orm, metalnessMap: orm, aoMap: orm, roughness: 1, metalness: 1, emissiveMap, emissive: new THREE.Color(glow).multiplyScalar(base === 'vayu' ? 3.4 : 4), side: THREE.DoubleSide }), paint); mat.userData.paint = paint.u; mat.userData.u.glow.value.set(glow);
+  const r = new Robot(d, g, mat, base); wearDeco(r, DECO[id]?.bot); return r;
+}
+const loadRobot = async (id = 'vayu', mini = false) => { await robotReady(kinOf(id), mini); return makeRobot(id, mini); };
+// Horns, fins and wings a robot wears on top of its frame: two paints, one mesh per joint.
+function wearDeco(r, deco) {
+  if (!deco) return; const L = {}, add = (bone, role, g, x, y, z, a = 0, b = 0, c = 0) => { g.applyMatrix4(new THREE.Matrix4().compose(V3(x, y, z), qx(a, b, c), V3(1, 1, 1))); const k = role === 'Glow' ? 'Glow' : 'Skin', e = (L[bone + '|' + k] ||= { bone, k, P: [], N: [], R: [] }), q = g.index ? g.toNonIndexed() : g; e.P.push(...q.attributes.position.array); e.N.push(...q.attributes.normal.array); e.R.push([role, q.attributes.position.count]); }, both = f => { f(1); f(-1); };
+  deco(add, both); const u = r.mat.userData.u, mk = o => { const m = machineMaterial(new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, ...o })); for (const k in u) m.userData.u[k] = u[k]; return m; }; r.skin = mk({ vertexColors: true, metalness: .45, roughness: .32 }); r.lit = mk({ color: 0x111111, emissive: 0xffffff }); r.deco = [];
+  for (const e of Object.values(L)) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(e.P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(e.N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(e.P.length), 3)); const m = new THREE.Mesh(g, e.k === 'Glow' ? r.lit : r.skin); m.castShadow = true; m.userData.R = e.R; r.by[e.bone].add(m); r.deco.push(m); }
 }
 // joint angles for each stance, written for the left side: [x, y, z]; the right side mirrors y and z
 const STANCE = {
