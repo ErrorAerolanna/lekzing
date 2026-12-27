@@ -24,6 +24,7 @@
   <div id="pop" aria-live="polite"></div>
   <div id="warn" hidden><i>!</i><span id="warnT"></span></div>
   <div id="hint" hidden></div>
+  <div id="teach" role="status" hidden></div>
   <div id="kmh" aria-hidden="true"><b id="spd">0</b><span>กม./ชม.</span></div>
   <button id="bT"><svg viewBox="0 0 48 48" aria-hidden="true"><path id="bTi" d="M24 5l6 5v7l8 3v13l-5 2v-9l-4-1v18h-4V32h-2v11h-4V25l-4 1v9l-5-2V20l8-3v-7z"/></svg><span id="bTt">แปลงร่าง</span><i id="pips"><u></u><u></u><u></u></i></button>
   <button id="b1" class="arm empty"></button>
@@ -48,7 +49,7 @@
   <button id="install2" hidden>ติดตั้งลงเครื่อง</button><button id="quit" hidden>ออกจากเกม</button>
 </main>
 <section id="res" hidden aria-labelledby="resT"><h2 id="resT"></h2><ol id="resL"></ol><div id="resS"></div><p id="resR"></p><p id="resF" hidden></p><div class="row"><button id="garage2">อู่และอัปเกรด</button><button id="again2" class="go">แข่งอีกครั้ง</button></div></section>
-<section id="sheet" class="over" hidden aria-labelledby="sheetT"><div class="box"><h2 id="sheetT">หยุดพัก</h2><button id="resume" class="go">แข่งต่อ</button><div class="row"><button id="again">เริ่มใหม่</button><button id="garage">กลับอู่</button><button id="set2">ตั้งค่า</button><button id="quit2">ออกจากเกม</button></div></div></section>
+<section id="sheet" class="over" hidden aria-labelledby="sheetT"><div class="box"><h2 id="sheetT">หยุดพัก</h2><ul id="rules" aria-label="สีบอกท่า"></ul><button id="resume" class="go">แข่งต่อ</button><div class="row"><button id="again">เริ่มใหม่</button><button id="relearn">ฝึกท่าใหม่</button><button id="garage">กลับอู่</button><button id="set2">ตั้งค่า</button><button id="quit2">ออกจากเกม</button></div></div></section>
 <section id="settings" class="over" role="dialog" aria-modal="true" aria-labelledby="setT" hidden>
   <div class="box"><h2 id="setT">ตั้งค่า</h2>
   <div class="opts">
