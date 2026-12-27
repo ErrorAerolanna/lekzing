@@ -3,8 +3,8 @@ const TIER = (() => { const q = new URLSearchParams(location.search).get('q'), t
 const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance', alpha: false, stencil: false });
 document.body.prepend(renderer.domElement);
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.NoToneMapping; renderer.outputColorSpace = THREE.LinearSRGBColorSpace; renderer.info.autoReset = false;
-// Phones get a four-tap soft shadow in place of the seventeen-tap one.
-if (TIER < 2) { renderer.shadowMap.type = THREE.PCFShadowMap; const c = THREE.ShaderChunk.shadowmap_pars_fragment, a = c.indexOf('#if defined( SHADOWMAP_TYPE_PCF )'), b = c.indexOf('#elif defined( SHADOWMAP_TYPE_PCF_SOFT )'); if (a > 0 && b > a) THREE.ShaderChunk.shadowmap_pars_fragment = c.slice(0, a) + `#if defined( SHADOWMAP_TYPE_PCF )
+// A four-tap soft shadow in place of the seventeen-tap one: at this shadow size nobody can tell them apart.
+{ renderer.shadowMap.type = THREE.PCFShadowMap; const c = THREE.ShaderChunk.shadowmap_pars_fragment, a = c.indexOf('#if defined( SHADOWMAP_TYPE_PCF )'), b = c.indexOf('#elif defined( SHADOWMAP_TYPE_PCF_SOFT )'); if (a > 0 && b > a) THREE.ShaderChunk.shadowmap_pars_fragment = c.slice(0, a) + `#if defined( SHADOWMAP_TYPE_PCF )
   vec2 tx = shadowMapSize, uv0 = shadowCoord.xy * tx - .5, fr = fract(uv0), b0 = (floor(uv0) + .5) / tx, px = 1. / tx;
   shadow = mix(mix(texture2DCompare(shadowMap, b0, shadowCoord.z), texture2DCompare(shadowMap, b0 + vec2(px.x, 0.), shadowCoord.z), fr.x), mix(texture2DCompare(shadowMap, b0 + vec2(0., px.y), shadowCoord.z), texture2DCompare(shadowMap, b0 + px, shadowCoord.z), fr.x), fr.y);
 ` + c.slice(b); }
@@ -41,11 +41,15 @@ const film = pass(`uniform sampler2D t, glow; uniform float speed, time, sat, fl
     c = mix(c, c * vec3(1.03, 1., .97) + vec3(-.004, .0, .012) * (1. - c), 1.); c = mix(c, vec3(.75, .02, .0), hurt * smoothstep(.45, 1.15, r) * .5); c += (j - .5) * .018;
     gl_FragColor = vec4(c, 1.); }`, { t: U(null), glow: U(null), speed: U(0), time: U(0), sat: U(1.5), flash: U(0), hurt: U(0), desat: U(0), vig: U(.5), aspect: U(1), exposure: U(1.6), w0: U(new THREE.Vector4(0, 0, 0, 0)), w1: U(new THREE.Vector4(0, 0, 0, 0)), tint: U(new THREE.Color(1, 1, 1)), focus: U(new THREE.Vector2(.5, .5)) });
 
-let hdr, chain = [], dpr = Math.min(devicePixelRatio || 1, TIER === 2 ? 1.5 : 1.35), view = [1, 1];
+// How much the picture may cost. Each quality has a ceiling on pixels; EASE says what to give up, step by step, when this machine cannot keep up.
+let hdr, chain = [], dpr = 1, view = [1, 1], quality = store.get('q4', -1), easeAt = 0;
+const CEIL = q => q < 0 ? (TIER === 2 ? 1.6 : .95) : [.55, 1.15, 2.1][q], SHARP = q => q === 0 ? .75 : q === 1 ? 1.25 : q === 2 ? 2 : TIER === 2 ? 1.5 : 1.35;
+const EASE = [[1, 4, 1], [.9, 4, .95], [.86, 2, .85], [.76, 2, .75], [.66, 2, .65], [.56, 0, .55]];           // [sharpness, edge samples, how far plants reach]
+const setQ = () => { dpr = Math.min(devicePixelRatio || 1, SHARP(quality), Math.sqrt(CEIL(quality) * 1e6 / Math.max(1, innerWidth * innerHeight))) * EASE[easeAt][0]; };
 function resize() {
   view = [innerWidth, innerHeight]; renderer.setPixelRatio(dpr); renderer.setSize(view[0], view[1], false); camera.aspect = view[0] / view[1]; film.uniforms.aspect.value = camera.aspect;
   const w = Math.round(view[0] * dpr), h = Math.round(view[1] * dpr); hdr?.dispose(); chain.forEach(c => c.dispose()); const o = { type: THREE.HalfFloatType, format: THREE.RGBAFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false };
-  hdr = new THREE.WebGLRenderTarget(w, h, { ...o, depthBuffer: true, samples: TIER ? 4 : 0 }); chain = []; for (let i = 1; i <= 6; i++) chain.push(new THREE.WebGLRenderTarget(Math.max(2, w >> i), Math.max(2, h >> i), o));
+  hdr = new THREE.WebGLRenderTarget(w, h, { ...o, depthBuffer: true, samples: TIER ? EASE[easeAt][1] : 0 }); chain = []; for (let i = 1; i <= 6; i++) chain.push(new THREE.WebGLRenderTarget(Math.max(2, w >> i), Math.max(2, h >> i), o));
 }
 let still = false; function renderFrame() {
   if (still) return;
