@@ -126,8 +126,14 @@ let roadMats; const roadMatsMade = () => roadMats ||= (() => {
       else if (neon > .5) glow_ += diffuseColor.rgb * smoothstep(.3, .9, diffuseColor.g) * .9;` });
   const glass = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { time: TIME, hc: HAZE.col, sky: AMB.sky, col: U(lin(0x46d8ff)) }, vertexShader: 'attribute vec3 aRoad; varying vec3 vR, vN, vV; void main(){ vR = aRoad; vec4 q = modelViewMatrix * vec4(position, 1.); vV = -q.xyz; vN = normalMatrix * normal; gl_Position = projectionMatrix * q; }', fragmentShader: `uniform float time; uniform vec3 hc, sky, col; varying vec3 vR, vN, vV; void main(){ float f = pow(1. - abs(dot(normalize(vN), normalize(vV))), 2.5); float r = min(fract(vR.y / 30.), 1. - fract(vR.y / 30.)) * 30.; float rib = smoothstep(.9, .7, r), a = abs(abs(vR.x) - 20.); float rail = smoothstep(.5, .35, a) + smoothstep(.4, .25, abs(abs(vR.x) - 31.)); float run = smoothstep(.75, 1., fract(vR.y * .012 - time * 1.1)); vec3 c = mix(sky * .9, col, .5) * (.10 + f * .8) + vec3(1.) * rib * .9 + col * rail * (.5 + run * 2.5); float al = clamp(.07 + f * .5 + rib * .9 + rail * .6, 0., 1.); gl_FragColor = vec4(c * al, al); }`, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor }); return { mat, glass };
 })();
+// The planks: ice-lolly sticks laid side by side over two poles, with a strip of light under each edge.
+function buildCuts(world) {
+  const L = [], WOOD = [0xe8b878, 0xdca566, 0xf0c88c, 0xd39a5a]; const lay = (g, m, p, q) => L.push([g.applyQuaternion(q), m, p.toArray()]);
+  for (const R of COURSE.all) { const c = R.cut; if (!c) continue; const M = new THREE.Matrix4(); for (let i = 0; i * 2.1 < c.len - 1; i++) { const a = cutAt(R, 1 + i * 2.1, 0, -.18), r = V3().crossVectors(a.t, a.u), q = new THREE.Quaternion().setFromRotationMatrix(M.makeBasis(r.clone().negate(), a.u, a.t)); lay(new THREE.BoxGeometry(6.4 + (i % 3) * .3, .3, 1.75), [WOOD[(i * 7) % 4], .7, 0, 0], a.p, q); if (i % 2 === 0) for (const s of [1, -1]) { lay(new THREE.BoxGeometry(.28, .5, 4.3), [0xff7a1e, .4, 0, 0], a.p.clone().addScaledVector(r, s * 2.6).addScaledVector(a.u, -.4), q); lay(new THREE.BoxGeometry(.12, .1, 4.3), [0x3dffb0, .4, 0, .9], a.p.clone().addScaledVector(r, s * 3.05).addScaledVector(a.u, .22), q); } } }
+  if (L.length) { const m = new THREE.Mesh(mergeOf(L), toyMat); m.castShadow = m.receiveShadow = true; world.garden.add(m); }
+}
 function buildRoads(world) {
-  const { mat, glass } = roadMatsMade();
+  const { mat, glass } = roadMatsMade(); buildCuts(world);
   for (const R of COURSE.all) {
     const look = R.world === 'cave' && R.look === 'toy' ? 'cave' : R.look, C = PAINT[look].map(col3), neon = FEEL[look] || 0, group = world[R.world], wallH = look === 'paper' ? .7 : 1.15; let run = [], hole = false;
     const flush = () => { if (run.length > 1) { const o = {}, P = [], N = [], K = [], M = [], A = [], X = [];
@@ -145,7 +151,7 @@ function buildRoads(world) {
 
 // ---- the garden floor ----------------------------------------------------------------------------------------
 const POND = { x: -120, z: 2330, r: 330 }; let groundAt;
-function roadPoints(ids, step = 6) { const L = []; for (const id of ids) { const R = COURSE.id[id]; for (let s = 0; s <= R.len; s += step) { if (R.gap(s)) continue; const f = R.frame(s); L.push(f.p); } } return L; }
+function roadPoints(ids, step = 6) { const L = []; for (const id of ids) { const R = COURSE.id[id]; for (let s = 0; s <= R.len; s += step) { if (R.gap(s)) continue; const f = R.frame(s); L.push(f.p); } if (R.cut) for (const q of R.cut.f) L.push(q.p.clone()); } return L; }
 function buildGround(group) {
   const pts = roadPoints(['garden', 'mid', 'loop', 'home', 'fly']).filter(p => p.y < 60), cell = 40, H = new Map(); for (const p of pts) { const k = Math.floor(p.x / cell) + ',' + Math.floor(p.z / cell); (H.get(k) || H.set(k, []).get(k)).push(p); }
   const wave = (x, z) => Math.sin(x * .011 + 1) * 7 + Math.sin(z * .013 + x * .004) * 6 + Math.sin(x * .031 + z * .027) * 2.5;
