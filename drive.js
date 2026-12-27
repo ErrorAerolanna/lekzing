@@ -23,7 +23,7 @@ function dangerThing() { const g = new THREE.PlaneGeometry(1, 1).rotateX(-Math.P
 function drawDanger() {
   const m = things.danger; if (!m) return; const seg = (s, len, x, w, al, ph) => { const i = m.count; if (i >= 60 || s < 0 || s + len > me.rail.len) return; const a = me.rail.at(s, x, 0, ptmp); m.setMatrixAt(m.count++, M4.compose(a.p, basis(a, Q4), S4.set(w, 1, len * 1.02))); m.geometry.attributes.kind.setXY(i, al, ph); };
   for (const t of threats) { const al = t.aim ? .35 + .15 * Math.sin(clock * 30) : clamp(1.6 - t.t * .7, .45, 1.1), x = t.x; for (let s = t.s0, i = 0; s < me.s + 40; s += 9, i++) { if (t.wide) for (const q of [-4.6, 0, 4.6]) seg(s, 9, q, 4.5, al * .7, i); else seg(s, 9, x, 4.6, al * clamp((me.s + 40 - s) / 16, 0, 1), i); } }
-  for (const z of zones) if (z.rail === me.rail && z.from !== me && z.s > me.s && z.s < me.s + 110 && !z.dead) for (const x of z.xs) seg(z.s - 9, 9, x, 4.6, .8, 0); m.geometry.attributes.kind.needsUpdate = true;
+  for (const z of zones) if (z.rail === me.rail && z.from !== me && z.s > me.s && z.s < me.s + 110 && !z.dead) for (const x of z.xs) seg(z.s - 9, 9, x, 4.6, .8, 0); liveDanger(seg); m.geometry.attributes.kind.needsUpdate = true;
 }
 function warnHud() {
   const r = me, w = $('warn'); let b = null; for (const t of threats) { if (t.t > 1.5) continue; if (!t.wide && Math.abs(t.x - r.x) > t.w + .6) continue; if (!b || t.t < b.t) b = t; }
@@ -37,7 +37,7 @@ function warnHud() {
 const MIR = { on: 0, hold: 0, mode: store.get('mirror', 1), rect: null, n: 0, rt: null, cam: new THREE.PerspectiveCamera(27, 3.1, .5, 2600), who: null };
 const mirFilm = pass(`uniform sampler2D t; uniform float exposure, sat; ${film.fragmentShader.slice(film.fragmentShader.indexOf('vec3 agx'), film.fragmentShader.indexOf('vec2 wave'))} void main(){ vec2 q = abs(v - .5) * 2.; vec3 c = min(texture2D(t, vec2(1. - v.x, v.y)).rgb, vec3(14.)) * exposure; c *= 1. - .35 * smoothstep(.6, 1.1, length(q * vec2(.8, .7))); gl_FragColor = vec4(agx(c), 1.); }`, { t: U(null), exposure: U(1.6), sat: film.uniforms.sat });
 function mirrorStep(dt) {
-  const r = me; let who = null, bd = 1e9; if (state === 'race' && !r.done) for (const o of racers) { if (o === r || o.wreck > 0) continue; const g = gapTo(r, o); if (g > 2 && g < (o.aim ? 90 : 34) && sameWay(r, o) && g - (o.aim ? 60 : 0) < bd) { bd = g - (o.aim ? 60 : 0); who = o; } } if (threats.some(t => t.t < 1.6) && !who) who = threats[0].from;
+  const r = me; let who = null, bd = 1e9; if (state === 'race' && !r.done && !BOSS) for (const o of racers) { if (o === r || o.wreck > 0) continue; const g = gapTo(r, o); if (g > 2 && g < (o.aim ? 90 : 34) && sameWay(r, o) && g - (o.aim ? 60 : 0) < bd) { bd = g - (o.aim ? 60 : 0); who = o; } } if (threats.some(t => t.t < 1.6) && !who) who = threats[0].from;
   if (who) { MIR.hold = 1.1; MIR.who = who; } else MIR.hold -= dt; const show = MIR.mode && state === 'race' && !r.done && !lookB && !r.ult && $('fork').hidden && !lesson && (MIR.mode === 2 || MIR.hold > 0), e = $('mirror');
   if (show !== MIR.on) { MIR.on = show; e.hidden = !show; document.body.classList.toggle('mir', show); if (show) { const b = e.getBoundingClientRect(); MIR.rect = [b.left + 3, b.top + 3, b.width - 6, b.height - 6]; MIR.n = 0; } } if (!show) return;
   const w = MIR.who && MIR.hold > 0 ? MIR.who : null, key = w ? w.id + (w.aim ? '!' : '') : ''; if (e.dataset.k !== key) { e.dataset.k = key; $('mirN').textContent = w ? w.aim ? `${w.spec.name} เล็งอยู่!` : w.spec.name : ''; e.classList.toggle('hot', !!w?.aim); }
