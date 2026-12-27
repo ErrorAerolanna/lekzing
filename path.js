@@ -122,9 +122,28 @@ const TRACKS = [
     add(new Rail('k3home', 7, new Turtle(V3(0, 16, -380)).st(380), { name: 'ทางตรงสุดท้าย', look: 'ice', home: true, warp: true, wet: true, breaks: [[190, 208]] }));
   } }
 ];
+// Hills: a soft rise laid over a flat stretch. It starts and ends at nothing, so the roads before and after still meet.
+const HILL = 96; function raiseHills(R) {
+  R.humps = []; if (R.world !== 'garden' || R.home || R.last || R.tube) return; const o = {}, far = (a, b) => ![...R.marks.map(m => [m.a, m.b]), ...(R.air || []), ...(R.breaks || [])].some(q => a < q[1] + 24 && b > q[0] - 24);
+  for (let s = R.stage ? 70 : 230; s + HILL < R.len - 70 && R.humps.length < 3; s += 12) { let ok = far(s, s + HILL); for (let d = 0; ok && d <= HILL; d += 8) { R.frame(s + d, o); ok = o.u.y > .93 && Math.abs(o.t.y) < .1; } if (!ok) continue; R.humps.push({ a: s, b: s + HILL }); s += HILL + 90; }
+  for (const q of R.humps) for (let i = Math.ceil(q.a / STEP); i * STEP < q.b; i++) { const u = (i * STEP - q.a) / HILL, k = Math.PI / HILL * 5.6 * Math.sin(u * 2 * Math.PI); R.P[i * 3 + 1] += 5.6 * Math.sin(u * Math.PI) ** 2; const t = V3().fromArray(R.T, i * 3); t.y += k; t.normalize().toArray(R.T, i * 3); }
+}
+// Shortcuts: a plank from the rim of a bend straight across its inside. No sign points to it.
+function findCut(R) {
+  R.cut = null; if (R.world !== 'garden' || R.home || R.last || R.tube) return; const busy = [...R.marks.filter(m => m.name !== 'under').map(m => [m.a, m.b]), ...(R.air || []), ...(R.breaks || [])]; let best = 13;
+  for (let s0 = R.stage ? 130 : 210; s0 < R.len - 260; s0 += 12) for (const L of [140, 170, 200, 230]) { const s1 = s0 + L; if (s1 > R.len - 120 || busy.some(q => s0 - 30 < q[1] && s1 + 30 > q[0]) || R.lip(s0) < .97 || R.lip(s1) < .97) continue;
+    const a = R.frame(s0), b = R.frame(s1), m = R.frame((s0 + s1) / 2), c = a.p.clone().lerp(b.p, .5), out = c.clone().sub(m.p), side = Math.sign(out.dot(m.r)), bow = Math.hypot(out.x, out.z); if (a.u.y < .85 || b.u.y < .85 || m.u.y < .85 || bow < 24 || a.p.distanceTo(b.p) < L * .72 || Math.abs(out.y) > 9) continue;
+    const v = L - a.p.distanceTo(b.p) + bow * .2; if (v > best) { best = v; R.cut = { s0, s1, side }; } }
+  const c = R.cut; if (!c) return; const X = c.X = c.side * 10.6, A = R.at(c.s0, X, .25, {}), B = R.at(c.s1, X, .25, {}), chord = B.p.clone().sub(A.p), d = chord.length(), n = chord.normalize(), up = V3(0, 1, 0), t0 = A.t.clone().multiplyScalar(.75).addScaledVector(n, .5).addScaledVector(up, .3).normalize(), t1 = B.t.clone().multiplyScalar(.75).addScaledVector(n, .5).addScaledVector(up, -.3).normalize();
+  const cv = new THREE.CubicBezierCurve3(A.p, A.p.clone().addScaledVector(t0, d * .32), B.p.clone().addScaledVector(t1, -d * .32), B.p); cv.arcLengthDivisions = 300; c.len = cv.getLength(); c.f = []; const N = c.n = Math.round(c.len / 2); for (let i = 0; i <= N; i++) { const u = i / N, p = cv.getPointAt(u), t = cv.getTangentAt(u).normalize(), w = u < .5 ? ease(u * 5) : ease((1 - u) * 5), g = (u < .5 ? A.u : B.u).clone().lerp(up, w); g.addScaledVector(t, -g.dot(t)).normalize(); c.f.push({ p, t, u: g }); }
+}
+// a point on the plank, d along it; before and after its ends the road itself goes on
+function cutAt(R, d, x, h, o = {}) { const c = R.cut; if (d <= 0) return R.at(c.s0 + d, c.X + x, h, o); if (d >= c.len) return R.at(c.s1 + d - c.len, c.X + x, h, o); const a = d / c.len * c.n, i = Math.min(c.n - 1, Math.floor(a)), k = a - i, A = c.f[i], B = c.f[i + 1]; o.p = (o.p || V3()).lerpVectors(A.p, B.p, k); o.t = (o.t || V3()).lerpVectors(A.t, B.t, k).normalize(); o.u = (o.u || V3()).lerpVectors(A.u, B.u, k).normalize(); o.p.addScaledVector(V3().crossVectors(o.t, o.u), x).addScaledVector(o.u, h); return o; }
+// what the cameras look at: the road, or the plank while a car is on it
+const roadAt = (r, s, x, h) => r.cut ? cutAt(r.rail, r.cut.d + (s - r.s), x - r.x, h, {}) : r.rail.at(s, x, h, {});
 let COURSE, TRACK; function buildCourse(k) {
   const S = []; TRACK = TRACKS[k]; TRACK.build((...r) => { S.push(r); return r; }); let at = 0; const nom = S.map(r => r.reduce((t, q) => t + q.len, 0) / r.length), from = nom.map(q => (at += q) - q), all = S.flat();
-  for (const r of all) r.exit = S[(r.stage + 1) % S.length].some(q => q.warp); for (const r of all) { const n = S[(r.stage + 1) % S.length], q = S[(r.stage + S.length - 1) % S.length]; r.fadeOut = !r.exit && (n.length > 1 || n[0].tube && n[0].tube[0] < 80); r.fadeIn = !r.warp && (q.length > 1 || q[0].tube && q[0].tube[1] > q[0].len - 80); } const cave = all.find(r => r.world === 'cave'); COURSE = { k, stages: S, nom, from, total: at, all, GATE: 70, cave, id: Object.fromEntries(all.map(q => [q.id, q])) };
+  for (const r of all) r.exit = S[(r.stage + 1) % S.length].some(q => q.warp); for (const r of all) { const n = S[(r.stage + 1) % S.length], q = S[(r.stage + S.length - 1) % S.length]; r.fadeOut = !r.exit && (n.length > 1 || n[0].tube && n[0].tube[0] < 80); r.fadeIn = !r.warp && (q.length > 1 || q[0].tube && q[0].tube[1] > q[0].len - 80); } const cave = all.find(r => r.world === 'cave'); S.forEach((n, i) => n.forEach(r => { raiseHills(r); })); for (const r of all) findCut(r); COURSE = { k, stages: S, nom, from, total: at, all, GATE: 70, cave, id: Object.fromEntries(all.map(q => [q.id, q])) };
 }
 buildCourse(0);
 const progress = (rail, s) => COURSE.from[rail.stage] + clamp(s / rail.len, 0, 1) * COURSE.nom[rail.stage];
