@@ -41,7 +41,7 @@ $('sens').onclick = () => { sens = (sens + 1) % 3; store.set('sens2', sens); pai
 $('auto').onclick = () => { camAuto = !camAuto; store.set('camAuto', camAuto); paintSettings(); };
 $('shk').onclick = () => { shakeK = (shakeK + 2) % 3; store.set('shake', shakeK); paintSettings(); };
 $('cam').onclick = () => { camMode = (camMode + 1) % 3; store.set('cam5', camMode); paintSettings(); };
-$('qual').onclick = () => { quality = quality >= 2 ? -1 : quality + 1; store.set('q4', quality); setQ(); resize(); paintSettings(); if (state === 'pause') renderFrame(); };
+$('qual').onclick = () => { quality = quality >= 2 ? -1 : quality + 1; store.set('q4', quality); store.set(easeKey(), 0); pickQuality(); paintSettings(); if (state === 'pause') renderFrame(); };
 $('snd').onclick = () => { snd.on = !snd.on; store.set('sound', snd.on); if (snd.out) snd.out.gain.value = snd.on ? .85 : 0; paintSettings(); };
 $('mus').onclick = () => { snd.music = !snd.music; store.set('music', snd.music); if (snd.mus) snd.mus.gain.value = snd.music ? .3 : 0; paintSettings(); };
 $('vib').onclick = () => { vib = !vib; store.set('vib', vib); buzz(40); paintSettings(); };
