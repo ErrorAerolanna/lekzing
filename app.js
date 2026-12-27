@@ -4,13 +4,13 @@ const framed = window.top !== window, apple = /iP(hone|ad|od)/.test(navigator.us
 
 // ---- full screen -----------------------------------------------------------------------------
 const canFull = document.fullscreenEnabled && !standalone; let wantFull = store.get('full', touchy), leaving = false;
-function enterFull() { if (!canFull || !wantFull || document.fullscreenElement) return; document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => {}); }
+const askFull = () => enterFull(); function enterFull() { if (!canFull || !wantFull || document.fullscreenElement) return; document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => {}); }
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && !leaving && touchy && racing()) pause(); paintSettings(); });   // Android's back button leaves full screen first
 let lock = null; async function stayAwake(on) { try { if (on && !lock) { lock = await navigator.wakeLock?.request('screen'); lock?.addEventListener('release', () => lock = null); } else if (!on) { await lock?.release(); lock = null; } } catch { lock = null; } }
 
 // ---- the back button: in a race it opens the pause sheet, anywhere else it leaves the game ------------------
 // One extra history entry exists only while there is something to go back from; without it the phone closes the game itself.
-const racing = () => state === 'race' || state === 'count'; let guard = false, undoing = false; const useBack = !framed && !apple;
+const racing = () => (state === 'race' || state === 'count') && !me?.done; let guard = false, undoing = false; const useBack = !framed && !apple;
 function syncBack() {
   stayAwake(racing()); if (!useBack || undoing) return; const need = racing() || !$('settings').hidden;
   if (need && !guard) { history.pushState({ game: 1 }, ''); guard = true; } else if (!need && guard) { undoing = true; history.back(); }
@@ -20,30 +20,30 @@ if (history.state?.game) history.replaceState(null, '');
 
 function leave() {
   leaving = true; if (racing()) pause(); snd.ctx?.suspend?.(); stayAwake(false); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); window.close();      // works in an installed game; a browser tab may refuse
-  setTimeout(() => { $('sheet').hidden = $('settings').hidden = $('menu').hidden = $('hud').hidden = true; $('bye').hidden = false; $('byeT').textContent = framed || !touchy ? 'ปิดแท็บนี้ได้เลย' : apple ? 'ปัดขึ้นเพื่อปิดเกม' : 'กดปุ่มกลับอีกครั้งเพื่อปิดเกม'; state = 'bye'; syncBack(); $('stay').focus({ preventScroll: true }); }, 250);
+  setTimeout(() => { $('sheet').hidden = $('settings').hidden = $('menu').hidden = $('hud').hidden = $('res').hidden = true; $('bye').hidden = false; $('byeT').textContent = framed || !touchy ? 'ปิดแท็บนี้ได้เลย' : apple ? 'ปัดขึ้นเพื่อปิดเกม' : 'กดปุ่มกลับอีกครั้งเพื่อปิดเกม'; state = 'bye'; syncBack(); $('stay').focus({ preventScroll: true }); }, 250);
 }
 $('stay').onclick = () => { leaving = false; $('bye').hidden = true; toMenu(); };
 $('quit').onclick = $('quit2').onclick = $('quit3').onclick = leave;
 
 // ---- settings ------------------------------------------------------------------------------------
-const HELP = ['ขับเอง', 'ช่วยนิดหน่อย', 'ช่วยเต็มที่'], CTL = ['ปุ่มซ้ายขวา', 'ลากนิ้ว', 'เอียงเครื่อง']; let assist = store.get('assist', 2), ctl = store.get('ctl', 0); LAPS = store.get('laps2', 3);
-// tilt: how far the right-hand edge of the screen points down, whichever way the phone is held
-let tilt = null; function askTilt() { if (ctl === 2 && tilt === null) window.DeviceOrientationEvent?.requestPermission?.().catch(() => {}); }
-addEventListener('deviceorientation', e => { if (e.beta === null) return; const b = e.beta * Math.PI / 180, g = e.gamma * Math.PI / 180, x = Math.cos(b) * Math.sin(g), y = Math.sin(b), a = ((screen.orientation?.angle ?? window.orientation ?? 0) + 360) % 360; tilt = Math.asin(clamp(a === 90 ? y : a === 270 ? -y : a === 180 ? -x : x, -1, 1)) * 180 / Math.PI; });
-const tiltSteer = () => { const t = tilt || 0, m = Math.abs(t); return Math.sign(t) * clamp((m - 2.5) / [30, 22, 15][sens], 0, 1); };
-const LAPN = [3, 5, 10]; $('lapPick').replaceChildren(...LAPN.map(n => { const b = document.createElement('button'); b.textContent = n; b.setAttribute('aria-label', n + ' รอบ'); b.setAttribute('aria-pressed', n === LAPS); b.onclick = () => { LAPS = n; store.set('laps2', n); for (const o of $('lapPick').children) o.setAttribute('aria-pressed', o === b); }; return b; }));
-const onoff = v => v ? 'เปิด' : 'ปิด', SENS = ['น้อย', 'ปกติ', 'มาก']; let sens = store.get('sens', 1), vib = store.get('vib', true); const reach = () => [78, 56, 40][sens];
+const LAPN = [1, 2, 3]; $('lapPick').replaceChildren(...LAPN.map(n => { const b = document.createElement('button'); b.textContent = n; b.setAttribute('aria-label', n + ' รอบ'); b.setAttribute('aria-pressed', n === LAPS); b.onclick = () => { LAPS = n; store.set('laps3', n); for (const o of $('lapPick').children) o.setAttribute('aria-pressed', o === b); }; return b; }));
+$('pick').replaceChildren(...CARS.map((c, i) => { const b = document.createElement('button'); b.style.setProperty('--c', '#' + c.glow.toString(16).padStart(6, '0')); b.innerHTML = `<i></i><span>${c.name}</span>`; b.setAttribute('aria-pressed', i === profile.pick); b.onclick = () => { if (i !== profile.pick) choose(i); }; return b; }));
+const onoff = v => v ? 'เปิด' : 'ปิด', SENS = ['น้อย', 'ปกติ', 'มาก']; QN = ['ประหยัด', 'กลาง', 'สูงสุด']; let vib = store.get('vib', true);
 let openedBy = null; function openSettings(e) { openedBy = e?.currentTarget; paintSettings(); $('settings').hidden = false; syncBack(); $('done').focus({ preventScroll: true }); }
 function closeSettings() { $('settings').hidden = true; syncBack(); openedBy?.focus?.({ preventScroll: true }); }
 function paintSettings() {
   $('cam').textContent = CAMS[camMode]; $('snd').textContent = onoff(snd.on); $('mus').textContent = onoff(snd.music); $('qual').textContent = quality < 0 ? 'อัตโนมัติ' : QN[quality]; $('sens').textContent = SENS[sens]; $('vib').textContent = onoff(vib);
-  $('help').textContent = HELP[assist]; $('ctl').textContent = CTL[ctl]; $('rowCtl').hidden = !touchy; document.body.dataset.ctl = ctl; $('full').textContent = onoff(!!document.fullscreenElement); $('rowFull').hidden = !canFull; $('rowVib').hidden = !navigator.vibrate || !touchy; $('rowSens').hidden = false;
+  $('auto').textContent = onoff(camAuto); $('shk').textContent = ['ปิด', 'เบา', 'เต็ม'][shakeK]; $('full').textContent = onoff(!!document.fullscreenElement); $('rowFull').hidden = !canFull; $('rowVib').hidden = !navigator.vibrate || !touchy; $('rowSens').hidden = !touchy;
   $('install').hidden = !hosted || standalone || !(asked || apple); $('install2').hidden = $('install').hidden;
 }
-$('set').onclick = $('set2').onclick = openSettings; $('done').onclick = closeSettings;
-$('sens').onclick = () => { sens = (sens + 1) % 3; store.set('sens', sens); paintSettings(); };
-$('help').onclick = () => { assist = (assist + 2) % 3; store.set('assist', assist); paintSettings(); };
-$('ctl').onclick = () => { ctl = (ctl + 1) % 3; store.set('ctl', ctl); askTilt(); paintSettings(); };
+$('set').onclick = $('set3').onclick = $('set2').onclick = openSettings; $('done').onclick = closeSettings;
+$('sens').onclick = () => { sens = (sens + 1) % 3; store.set('sens2', sens); paintSettings(); };
+$('auto').onclick = () => { camAuto = !camAuto; store.set('camAuto', camAuto); paintSettings(); };
+$('shk').onclick = () => { shakeK = (shakeK + 2) % 3; store.set('shake', shakeK); paintSettings(); };
+$('cam').onclick = () => { camMode = (camMode + 1) % 3; store.set('cam5', camMode); paintSettings(); };
+$('qual').onclick = () => { quality = quality >= 2 ? -1 : quality + 1; store.set('q4', quality); setQ(); resize(); paintSettings(); if (state === 'pause') renderFrame(); };
+$('snd').onclick = () => { snd.on = !snd.on; store.set('sound', snd.on); if (snd.out) snd.out.gain.value = snd.on ? .85 : 0; paintSettings(); };
+$('mus').onclick = () => { snd.music = !snd.music; store.set('music', snd.music); if (snd.mus) snd.mus.gain.value = snd.music ? .3 : 0; paintSettings(); };
 $('vib').onclick = () => { vib = !vib; store.set('vib', vib); buzz(40); paintSettings(); };
 $('full').onclick = () => { if (document.fullscreenElement) { leaving = true; wantFull = false; document.exitFullscreen().finally(() => leaving = false); } else { wantFull = true; enterFull(); } store.set('full', wantFull); };
 addEventListener('keydown', e => { if (e.code === 'Escape' && !$('settings').hidden) { e.stopImmediatePropagation(); closeSettings(); } }, true);
