@@ -10,7 +10,7 @@ function audioStart() {
     const lp = snd.lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 2; const eg = snd.eg = c.createGain(); eg.gain.value = 0; lp.connect(eg).connect(out);
     snd.o = [['sawtooth', 1], ['square', .5], ['sawtooth', 1.008]].map(([t, k]) => { const o = c.createOscillator(); o.type = t; o.k = k; o.connect(lp); o.start(); return o; });
     const loop = (type, f, q) => { const s = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain(); s.buffer = nb; s.loop = true; b.type = type; b.frequency.value = f; b.Q.value = q; g.gain.value = 0; s.connect(b).connect(g).connect(out); s.start(); return { b, g }; };
-    snd.tyre = loop('bandpass', 1500, 5); snd.wind = loop('highpass', 1800, .5); snd.jet = loop('bandpass', 500, .8); snd.crowd = loop('bandpass', 950, .7);
+    snd.tyre = loop('bandpass', 1500, 5); snd.scr = loop('bandpass', 2600, 4); snd.wind = loop('highpass', 1800, .5); snd.jet = loop('bandpass', 500, .8); snd.crowd = loop('bandpass', 950, .7);
     const w = snd.whine = c.createOscillator(), wg = snd.wg = c.createGain(); w.type = 'triangle'; wg.gain.value = 0; w.connect(wg).connect(out); w.start();
     snd.mus = c.createGain(); snd.mus.gain.value = snd.music ? MUSIC : 0; snd.mus.connect(out);
     if (c.state !== 'running') c.resume?.();
@@ -42,10 +42,10 @@ function musicBus() {      // room echo and a low-pass filter for when the playe
   const v = c.createConvolver(), w = snd.wet = c.createGain(), f = snd.filt = c.createBiquadFilter(); v.buffer = ir; w.gain.value = .1; f.type = 'lowpass'; f.frequency.value = 900; f.Q.value = .8; f.connect(snd.mus); f.connect(w); w.connect(v).connect(snd.mus);
 }
 function sing() {
-  if (!snd.ctx || !snd.o || snd.ctx.state !== 'running') return; const c = snd.ctx, t = c.currentTime, R = me, on = state === 'race' || state === 'count' ? 1 : 0, live = state === 'race' && !R.ult && !(R.wreck > 0), u = clamp(R.v / 98, 0, 1), gear = Math.min(4, Math.floor(u * 5)), rev = state === 'count' ? .25 + Math.abs(Math.sin(clock * 5)) * .5 : u * 5 - gear, bot = R.form === 'robot';
+  if (!snd.ctx || !snd.o || snd.ctx.state !== 'running') return; const c = snd.ctx, t = c.currentTime, R = me, on = state === 'race' || state === 'count' ? 1 : 0, live = state === 'race' && !R.ult && !(R.wreck > 0), u = clamp(R.v / 86, 0, 1), gear = Math.min(4, Math.floor(u * 5)), rev = state === 'count' ? .25 + Math.abs(Math.sin(clock * 5)) * .5 : u * 5 - gear, bot = R.form === 'robot';
   if (!snd.filt) musicBus();
   const f = (bot ? 40 : 52) + gear * 13 + rev * 74 + (R.boost > 0 ? 45 : 0); for (const o of snd.o) o.frequency.setTargetAtTime(f * o.k, t, .03); snd.lp.frequency.setTargetAtTime(300 + rev * 900 + u * 1100, t, .04);
-  snd.eg.gain.setTargetAtTime(on * (R.ult ? .04 : R.wreck > 0 ? 0 : .13), t, .06); snd.tyre.g.gain.setTargetAtTime(live && R.slide > 0 && !R.air ? .34 : live && R.rub > 0 ? .22 : 0, t, .04); snd.tyre.b.frequency.setTargetAtTime(1100 + Math.abs(R.beta) * 900, t, .05); snd.wind.g.gain.setTargetAtTime(live ? u * u * .2 : 0, t, .1);
+  snd.eg.gain.setTargetAtTime(on * (R.ult ? .04 : R.wreck > 0 ? 0 : .13), t, .06); snd.tyre.g.gain.setTargetAtTime(live && R.slide > 0 && !R.air ? .34 : 0, t, .04); { const rb = live && R.rub > 0; snd.scr.g.gain.setTargetAtTime(rb ? .5 : 0, t, rb ? .02 : .07); if (rb) snd.scr.b.frequency.setTargetAtTime(lerp(3800, 1300, heavy(R)) * (.75 + Math.random() * .5), t, .02); } snd.tyre.b.frequency.setTargetAtTime(1100 + Math.abs(R.beta) * 900, t, .05); snd.wind.g.gain.setTargetAtTime(live ? u * u * .2 : 0, t, .1);
   const b = live && (R.boost > 0 || R.dash); snd.jet.g.gain.setTargetAtTime(b ? .5 : bot && live ? .14 : 0, t, .05); snd.jet.b.frequency.setTargetAtTime(b ? 900 : 300, t, .3); snd.wg.gain.setTargetAtTime(live ? (b ? .04 : u * .012) : 0, t, .08); snd.whine.frequency.setTargetAtTime(900 + u * 1500 + (b ? 900 : 0), t, .1); snd.crowd.g.gain.setTargetAtTime(0, t, .2); if (snd.was && !b && live) blowoff(); snd.was = b;
   const now = performance.now(); songStep(Math.min(.1, (now - (snd.last || now)) / 1000)); snd.last = now;
 }

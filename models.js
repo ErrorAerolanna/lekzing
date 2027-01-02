@@ -20,7 +20,13 @@ const CARS = [
   { id: 'sib', name: 'สิบล้อแต่งซิ่ง', glow: 0xffc94a, base: 'sila', shell: 1, fresh: 1, col: C3('0c8a4e', 'ff5c9e', 'ffae34', 'ffc94a') },
   { id: 'itim', name: 'ไอติมซ่าส์', glow: 0xff7ab0, base: 'hemant', shell: 1, fresh: 1, col: C3('7fe3cc', 'fff3dc', 'd98a3a', 'ff7ab0') },
   { id: 'tak', name: 'ตักดะ', glow: 0x38e8ff, base: 'plerng', shell: 1, fresh: 1, col: C3('ff7a14', '26364e', 'f2f5f0', '38e8ff') },
-  { id: 'tub', name: 'แมลงทับปีกแก้ว', glow: 0x6dffe0, base: 'vayu', shell: 1, fresh: 1, col: C3('0fae72', '4a22c0', 'ff4f8a', '6dffe0') }
+  { id: 'tub', name: 'แมลงทับปีกแก้ว', glow: 0x6dffe0, base: 'vayu', shell: 1, fresh: 1, col: C3('0fae72', '4a22c0', 'ff4f8a', '6dffe0') },
+  { id: 'kob', name: 'กบโดดดึ๋ง', glow: 0xffe85a, base: 'vayu', shell: 1, fresh: 2, col: C3('7ed62a', 'fff0c0', 'ff7a2a', 'ffe85a') },
+  { id: 'wan', name: 'วาฬพ่นพุ', glow: 0x6fe0ff, base: 'hemant', shell: 1, fresh: 2, col: C3('2160c8', 'f2f7ff', 'ffb43a', '6fe0ff') },
+  { id: 'lan', name: 'ไขลานคลาสสิก', glow: 0xffb04a, base: 'sila', shell: 1, fresh: 2, col: C3('f0e2c0', 'c8362a', 'd8a23a', 'ffb04a') },
+  { id: 'khang', name: 'ลูกข่างหมุนติ้ว', glow: 0xffd24a, base: 'asani', shell: 1, fresh: 2, col: C3('e0246a', 'f6f2ff', '4a2ac0', 'ffd24a') },
+  { id: 'phlu', name: 'พลุพุ่งฟ้า', glow: 0xff9ae0, base: 'asani', shell: 1, fresh: 2, col: C3('6a3ae0', 'ffd23a', 'ff5a4a', 'ff9ae0') },
+  { id: 'ding', name: 'กล่องหมัดเด้ง', glow: 0xfff0a0, base: 'plerng', shell: 1, fresh: 2, col: C3('ffb81e', 'e8306a', '2a9ae0', 'fff0a0') }
 ], kinOf = id => CARS.find(c => c.id === id)?.base || id;
 
 // Shared by every machine: light from the place it stands in, a cutting plane with molten edges, and a scan-in edge.

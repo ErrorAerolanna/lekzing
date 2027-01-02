@@ -38,7 +38,7 @@ const film = pass(`uniform sampler2D t, glow; uniform float speed, time, sat, fl
     float cm = .7 * (1. - smoothstep(.0, .012, a)), ca = (.0009 + speed * .0011) * r; c.r = mix(c.r, texture2D(t, p - dir * ca * 1.6 - dir * a * .5).r, cm); c.b = mix(c.b, texture2D(t, p + dir * ca * 1.6 - dir * a * .5).b, cm);
     vec3 g = texture2D(glow, p).rgb; c = min(c, vec3(14.)) + g * .13 + flash * tint; c *= exposure; c *= 1. - vig * smoothstep(.35, 1.15, r);
     float l = dot(c, vec3(.2126, .7152, .0722)); c = mix(c, vec3(l) * vec3(.75, .9, 1.2), desat); c = agx(c);
-    c = mix(c, c * vec3(1.03, 1., .97) + vec3(-.004, .0, .012) * (1. - c), 1.); c = mix(c, vec3(.75, .02, .0), hurt * smoothstep(.45, 1.15, r) * .5); c += (j - .5) * .018;
+    c = mix(c, c * vec3(1.03, 1., .97) + vec3(-.004, .0, .012) * (1. - c), 1.); c = mix(c, vec3(.75, .02, .0), min(hurt, 1.) * smoothstep(.34, 1.05, r) * .82); c += (j - .5) * .018;
     gl_FragColor = vec4(c, 1.); }`, { t: U(null), glow: U(null), speed: U(0), time: U(0), sat: U(1.5), flash: U(0), hurt: U(0), desat: U(0), vig: U(.5), aspect: U(1), exposure: U(1.6), w0: U(new THREE.Vector4(0, 0, 0, 0)), w1: U(new THREE.Vector4(0, 0, 0, 0)), tint: U(new THREE.Color(1, 1, 1)), focus: U(new THREE.Vector2(.5, .5)) });
 
 // How much the picture may cost. Each quality has a ceiling on pixels; EASE says what to give up, step by step, when this machine cannot keep up.
