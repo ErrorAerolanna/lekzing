@@ -25,6 +25,7 @@
   <div id="place" aria-hidden="true"></div>
   <div id="combo" aria-hidden="true"><b id="comboN">0</b><span>คอมโบ<small id="comboT"></small></span></div>
   <div id="pop" aria-live="polite"></div>
+  <div id="ouch" aria-live="polite"></div>
   <div id="warn" hidden><i>!</i><span id="warnT"></span></div>
   <div id="hint" hidden></div>
   <div id="teach" role="status" hidden></div>
@@ -33,6 +34,7 @@
   <div id="boss" hidden><b id="bossT"></b><i><u id="bossB"></u></i></div>
   <div id="kmh" aria-hidden="true"><em id="bats"><i></i><i></i><i></i></em><b id="spd">0</b><span>กม./ชม.</span></div>
   <button id="bT"><svg viewBox="0 0 48 48" aria-hidden="true"><path id="bTi" d="M24 5l6 5v7l8 3v13l-5 2v-9l-4-1v18h-4V32h-2v11h-4V25l-4 1v9l-5-2V20l8-3v-7z"/></svg><span id="bTt">แปลงร่าง</span><i id="pips"><u></u><u></u><u></u></i></button>
+  <button id="bN" aria-label="ไนตรัส กดค้าง"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M20 3h8v4h4v4h-3v3c5 2 8 6 8 11v20H11V25c0-5 3-9 8-11v-3h-3V7h4zM25 20l-8 12h6l-2 9 10-13h-7z" fill-rule="evenodd"/></svg><span>ไนตรัส</span></button>
   <button id="b1" class="arm empty"></button>
   <button id="b0" class="arm empty"></button>
 </div>
@@ -72,10 +74,12 @@
     <div><span id="l1">คุณภาพภาพ</span><button id="qual" aria-describedby="l1"></button></div>
     <div><span id="l4">เสียงเกม</span><button id="snd" aria-describedby="l4"></button></div>
     <div><span id="l5">เพลง</span><button id="mus" aria-describedby="l5"></button></div>
+    <div><span id="l12">เพลงตอนแข่ง</span><button id="songB" aria-describedby="l12"></button></div>
     <div id="rowVib"><span id="l6">สั่นเครื่อง</span><button id="vib" aria-describedby="l6"></button></div>
+    <div><span id="l13">ตัวเลขความลื่น</span><button id="fpsB" aria-describedby="l13"></button></div>
     <div id="rowFull"><span id="l7">เต็มจอ</span><button id="full" aria-describedby="l7"></button></div>
   </div>
-  <div class="how keys"><p><kbd>←</kbd> <kbd>→</kbd> ขับซ้ายขวา กดสองทีพุ่งหลบ</p><p><kbd>C</kbd> ค้างเพื่อมองหลัง</p><p><kbd>↑</kbd> กระโดด <kbd>↓</kbd> สไลด์</p><p><kbd>F</kbd> ท่าประจำคัน กดรัวได้</p><p><kbd>J</kbd> <kbd>K</kbd> อาวุธ</p><p><kbd>Space</kbd> แปลงร่างและไม้ตาย</p></div>
+  <div class="how keys"><p><kbd>←</kbd> <kbd>→</kbd> ขับซ้ายขวา กดสองทีพุ่งหลบ</p><p><kbd>C</kbd> ค้างเพื่อมองหลัง</p><p><kbd>↑</kbd> กระโดด <kbd>↓</kbd> สไลด์</p><p><kbd>F</kbd> ท่าประจำคัน กดรัวได้</p><p><kbd>J</kbd> <kbd>K</kbd> อาวุธ</p><p><kbd>N</kbd> ค้างเพื่อใช้ไนตรัส</p><p><kbd>Space</kbd> แปลงร่างและไม้ตาย</p></div>
   <div class="row"><button id="done" class="on">เสร็จแล้ว</button><button id="install" hidden>ติดตั้งลงเครื่อง</button><button id="quit3">ออกจากเกม</button></div></div>
 </section>
 <button id="set3" hidden></button>
@@ -85,9 +89,10 @@
 <section id="tip" class="over" role="dialog" aria-modal="true" aria-labelledby="tipT" hidden><div class="box"><h2 id="tipT">ติดตั้งบน iPhone</h2><ol><li>แตะปุ่มแชร์ของ Safari</li><li>เลือก “เพิ่มไปยังหน้าจอโฮม”</li><li>เปิดเกมจากไอคอนบนหน้าจอโฮม เกมจะเต็มจอ</li></ol><div class="row"><button id="tipOk" class="on">เข้าใจแล้ว</button></div></div></section>
 <section id="bye" class="over" hidden><div class="box"><h2>แล้วเจอกันใหม่</h2><p id="byeT"></p><div class="row"><button id="stay" class="on">กลับเข้าเกม</button></div></div></section>
 <div id="rep" hidden><b>ภาพช้า</b><span>แตะเพื่อข้าม</span></div>
+<div id="fps" aria-hidden="true" hidden></div>
 <div id="toast" role="status"></div>
 <p id="fail" role="alert" hidden></p>
 <script src="lib/three.min.js"></script>
-<script src="core.js"></script><script src="path.js"></script><script src="view.js"></script><script src="models.js"></script><script src="fx.js"></script><script src="world.js"></script><script src="kitchen.js"></script><script src="sound.js"></script><script src="song.js"></script><script src="kitfx.js"></script><script src="meta.js"></script><script src="help.js"></script><script src="gear.js"></script><script src="live.js"></script><script src="run.js"></script><script src="arms.js"></script><script src="tricks.js"></script><script src="cars.js"></script><script src="cars2.js"></script><script src="cars3.js"></script><script src="market.js"></script><script src="toys.js"></script><script src="drive.js"></script><script src="foe.js"></script><script src="main.js"></script><script src="garage.js"></script><script src="app.js"></script>
+<script src="core.js"></script><script src="path.js"></script><script src="view.js"></script><script src="models.js"></script><script src="fx.js"></script><script src="world.js"></script><script src="kitchen.js"></script><script src="sound.js"></script><script src="song.js"></script><script src="kitfx.js"></script><script src="meta.js"></script><script src="help.js"></script><script src="gear.js"></script><script src="live.js"></script><script src="run.js"></script><script src="arms.js"></script><script src="tricks.js"></script><script src="cars.js"></script><script src="cars2.js"></script><script src="cars3.js"></script><script src="cars4.js"></script><script src="market.js"></script><script src="toys.js"></script><script src="drive.js"></script><script src="foe.js"></script><script src="feel.js"></script><script src="main.js"></script><script src="garage.js"></script><script src="app.js"></script>
 </body>
 </html>

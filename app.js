@@ -41,7 +41,7 @@ const onoff = v => v ? 'เปิด' : 'ปิด', SENS = ['น้อย', '�
 let openedBy = null; function openSettings(e) { openedBy = e?.currentTarget; paintSettings(); $('settings').hidden = false; syncBack(); $('done').focus({ preventScroll: true }); }
 function closeSettings() { $('settings').hidden = true; syncBack(); openedBy?.focus?.({ preventScroll: true }); }
 function paintSettings() {
-  $('cam').textContent = CAMS[camMode]; $('snd').textContent = onoff(snd.on); $('mus').textContent = onoff(snd.music); $('qual').textContent = quality < 0 ? 'อัตโนมัติ' : QN[quality]; $('sens').textContent = SENS[sens]; $('vib').textContent = onoff(vib);
+  $('cam').textContent = CAMS[camMode]; $('snd').textContent = onoff(snd.on); $('mus').textContent = onoff(snd.music); $('qual').textContent = quality < 0 ? 'อัตโนมัติ' : QN[quality]; $('sens').textContent = SENS[sens]; $('vib').textContent = onoff(vib); $('songB').textContent = PICKS[songPick][1]; $('fpsB').textContent = onoff(FPS.on);
   $('auto').textContent = onoff(camAuto); $('mirB').textContent = ['ปิด', 'เด้งขึ้นเอง', 'เปิดตลอด'][MIR.mode]; $('shk').textContent = ['ปิด', 'เบา', 'เต็ม'][shakeK]; $('full').textContent = onoff(!!document.fullscreenElement); $('rowFull').hidden = !canFull; $('rowVib').hidden = !navigator.vibrate || !touchy; $('rowSens').hidden = !touchy;
   $('install').hidden = !hosted || standalone || !(asked || apple); $('install2').hidden = $('install').hidden;
 }
@@ -54,6 +54,8 @@ $('cam').onclick = () => { camMode = (camMode + 1) % 3; store.set('cam5', camMod
 $('qual').onclick = () => { quality = quality >= 2 ? -1 : quality + 1; store.set('q4', quality); store.set(easeKey(), 0); pickQuality(); paintSettings(); if (state === 'pause') renderFrame(); };
 $('snd').onclick = () => { snd.on = !snd.on; store.set('sound', snd.on); if (snd.out) snd.out.gain.value = snd.on ? .85 : 0; paintSettings(); };
 $('mus').onclick = () => { snd.music = !snd.music; store.set('music', snd.music); if (snd.mus) snd.mus.gain.value = snd.music ? MUSIC : 0; paintSettings(); };
+$('songB').onclick = () => { songPick = (songPick + 1) % PICKS.length; store.set('songPick', songPick); song.try = songPick ? 9 : 0; paintSettings(); };
+$('fpsB').onclick = () => { FPS.on = !FPS.on; store.set('fps', FPS.on); fpsShow(); paintSettings(); };
 $('vib').onclick = () => { vib = !vib; store.set('vib', vib); buzz(40); paintSettings(); };
 $('full').onclick = () => { if (document.fullscreenElement) { leaving = true; wantFull = false; document.exitFullscreen().finally(() => leaving = false); } else { wantFull = true; enterFull(); } store.set('full', wantFull); };
 addEventListener('keydown', e => { if (e.code === 'Escape' && !$('settings').hidden) { e.stopImmediatePropagation(); closeSettings(); } else if (e.code === 'Escape' && tuning) closeTune(); }, true);
