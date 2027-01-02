@@ -1,10 +1,10 @@
 // Driving freely across the road: steering, being warned, and seeing what is behind.
 let lookB = false, sv = 0; const held2 = { left: 0, right: 0 }, DANGER = 0xff2a9c;
 // The finger moves the car, not the wheel: it goes as far as the finger went and runs straight on when the finger stops.
-const dragBy = px => { if (state !== 'race' || me.done || me.ult || me.wreck > 0) return; const m = me.rail.edge(me.s); me.tx = clamp(me.tx + px * (lookB ? -1 : 1) * 13 / (.34 * Math.min(innerWidth, 520)) * [.72, 1, 1.4][sens], -m, m); if (Math.abs(px) > .5) me.dir = Math.sign(px); me.steered = clock; };
+const dragBy = px => { if (state !== 'race' || me.done || me.ult || me.wreck > 0) return; const m = edgeOf(me); me.tx = clamp(me.tx + px * (lookB ? -1 : 1) * 13 / (.34 * Math.min(innerWidth, 520)) * [.72, 1, 1.4][sens], -m, m); if (Math.abs(px) > .5) me.dir = Math.sign(px); me.steered = clock; };
 function steer(raw) {
   const k = (held2.right - held2.left) * (lookB ? -1 : 1); me.held = k !== 0 || pads > 0; if (auto) return; if (me.dodge > 0 || me.done) { me.sv = 0; return; }
-  me.sv = lerp(me.sv || 0, k * 23, 1 - Math.exp(-raw * (k ? 11 : 26))); if (Math.abs(me.sv) < .05) { me.sv = 0; return; } const m = me.rail.edge(me.s); me.tx = clamp(clamp(me.tx, me.x - 4, me.x + 4) + me.sv * raw, -m, m); if (k) me.dir = k;
+  me.sv = lerp(me.sv || 0, k * 23, 1 - Math.exp(-raw * (k ? 11 : 26))); if (Math.abs(me.sv) < .05) { me.sv = 0; return; } const m = edgeOf(me); me.tx = clamp(clamp(me.tx, me.x - 4, me.x + 4) + me.sv * raw, -m, m); if (k) me.dir = k;
 }
 let pads = 0;
 
