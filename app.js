@@ -12,10 +12,10 @@ let lock = null; async function stayAwake(on) { try { if (on && !lock) { lock = 
 // One extra history entry exists only while there is something to go back from; without it the phone closes the game itself.
 const racing = () => (state === 'race' || state === 'count') && !me?.done; let guard = false, undoing = false; const useBack = !framed && !apple;
 function syncBack() {
-  stayAwake(racing()); if (!useBack || undoing) return; const need = racing() || !$('settings').hidden || !$('tracks').hidden || !$('cars').hidden || tuning;
+  stayAwake(racing()); if (!useBack || undoing) return; const need = racing() || !$('settings').hidden || window.Lobby?.deep || tuning;
   if (need && !guard) { history.pushState({ game: 1 }, ''); guard = true; } else if (!need && guard) { undoing = true; history.back(); }
 }
-addEventListener('popstate', () => { guard = false; if (undoing) { undoing = false; syncBack(); return; } if (!$('settings').hidden) closeSettings(); else if (!$('tracks').hidden) closeTracks(); else if (!$('cars').hidden) closeCars(); else if (tuning) closeTune(); else if (racing()) pause(); syncBack(); });
+addEventListener('popstate', () => { guard = false; if (undoing) { undoing = false; syncBack(); return; } if (!$('settings').hidden) closeSettings(); else if (tuning) closeTune(); else if (window.Lobby?.back()) ; else if (racing()) pause(); syncBack(); });
 if (history.state?.game) history.replaceState(null, '');
 
 function leave() {
@@ -30,13 +30,6 @@ const LAPN = [1, 2, 3]; $('lapPick').replaceChildren(...LAPN.map(n => { const b 
 const LVN = ['ง่าย', 'ปกติ', 'โหด'], paintLv = () => { [...$('lvPick').children].forEach((o, i) => o.setAttribute('aria-pressed', i === DIFF)); $('lvB').textContent = LVN[DIFF]; }; $('lvPick').replaceChildren(...LVN.map((n, i) => { const b = document.createElement('button'); b.textContent = n; b.onclick = () => { setDiff(i); paintLv(); }; return b; })); paintLv(); $('lvB').onclick = () => { setDiff((DIFF + 1) % 3); paintLv(); };
 // New cars come first, with a badge until they have been driven once.
 const freshCar = c => c.fresh && !profile.seen['c_' + c.id], carImg = c => `assets/car-${c.id}.webp`;
-function paintPick() { const c = CARS[profile.pick]; if (freshCar(c)) { profile.seen['c_' + c.id] = 1; save(); } const n = CARS.filter(freshCar).length; $('carImg').src = carImg(c); $('carPick').textContent = c.name; $('carNew').textContent = n ? `รถใหม่ ${n} คัน` : `เลือกรถ ${CARS.length} คัน`; $('toCar').classList.toggle('new', n > 0); }
-function openCars() { const L = CARS.map((c, i) => [c, i]).sort((a, b) => (b[0].fresh || 0) - (a[0].fresh || 0) || a[1] - b[1]); $('carsL').replaceChildren(...L.map(([c, i]) => { const b = document.createElement('button'); b.style.setProperty('--c', '#' + c.glow.toString(16).padStart(6, '0')); b.innerHTML = `<img src="${carImg(c)}" alt="" width="320" height="200" loading="lazy"><b>${c.name}</b><small>${TRICKS[c.id].n}</small>${freshCar(c) ? '<em>ใหม่</em>' : ''}`; b.setAttribute('aria-pressed', i === profile.pick); b.onclick = () => { closeCars(); if (i !== profile.pick) choose(i); }; return b; })); $('cars').hidden = false; syncBack(); $('carsL').querySelector('[aria-pressed=true]').focus({ preventScroll: true }); $('cars').scrollTop = 0; }
-function closeCars() { $('cars').hidden = true; syncBack(); $('toCar').focus({ preventScroll: true }); }
-$('toCar').onclick = openCars; $('carsX').onclick = closeCars; $('cars').addEventListener('click', e => { if (e.target === $('cars')) closeCars(); }); paintPick();
-function openTracks() { $('trackL').replaceChildren(...TRACKS.map((T, k) => { const b = document.createElement('button'), t = profile.best[bestKey(T)]; b.innerHTML = `<img src="assets/track-${T.id}.webp" alt="" width="320" height="180"><b>${T.name}</b><small>${T.about}</small><em>${t ? `ดีที่สุด ${clockT(t)}` : 'ยังไม่มีสถิติ'} (${LAPS} รอบ)</em>`; if (freshTrack(T)) b.insertAdjacentHTML('beforeend', '<i>ใหม่</i>'); b.setAttribute('aria-pressed', k === COURSE.k); b.onclick = () => { closeTracks(); moveTo(k); }; return b; })); $('tracks').hidden = false; syncBack(); $('trackL').children[COURSE.k].focus({ preventScroll: true }); }
-function closeTracks() { $('tracks').hidden = true; syncBack(); $('toTrack').focus({ preventScroll: true }); }
-$('toTrack').onclick = openTracks; $('trackX').onclick = closeTracks; $('tracks').addEventListener('click', e => { if (e.target === $('tracks')) closeTracks(); });
 const onoff = v => v ? 'เปิด' : 'ปิด', SENS = ['น้อย', 'ปกติ', 'มาก']; QN = ['ประหยัด', 'กลาง', 'สูงสุด']; let vib = store.get('vib', true);
 let openedBy = null; function openSettings(e) { openedBy = e?.currentTarget; paintSettings(); $('settings').hidden = false; syncBack(); $('done').focus({ preventScroll: true }); }
 function closeSettings() { $('settings').hidden = true; syncBack(); openedBy?.focus?.({ preventScroll: true }); }

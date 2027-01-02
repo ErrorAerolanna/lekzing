@@ -40,28 +40,25 @@
 </div>
 <div id="big" aria-live="assertive"></div>
 <div id="cine" aria-hidden="true" hidden><i></i><i></i><p id="ultName"></p></div>
-<main id="menu">
-  <h1>LEKZING<span>เหล็กซิ่ง</span></h1>
-  <div id="top">
-    <div id="tier"><b id="mTier"></b><span class="cup" id="mCups">0</span><i><u id="tierBar"></u></i></div>
-    <span class="nut chip" id="mCoins">0</span>
-    <button id="set" aria-label="ตั้งค่า"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M10 2h4l.6 2.700 1.900.8 2.400-1.500 2.800 2.800-1.500 2.400.8 1.900L23.700 12v0l-2.700 2-.8 1.900 1.500 2.400-2.800 2.800-2.400-1.500-1.900.8L14 23h-4l-.6-2.600-1.900-.8-2.400 1.500-2.800-2.800 1.500-2.400-.8-1.900L.3 14v-4l2.700-.6.8-1.900-1.500-2.400 2.800-2.800 2.400 1.500 1.900-.8zM12 8.500a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7z"/></svg></button>
-  </div>
-  <section id="day" aria-labelledby="dayT"><h2 id="dayT">ภารกิจวันนี้ <small class="nut">150</small></h2><ul id="jobs"></ul><p id="foe" hidden></p></section>
-  <section id="car" aria-labelledby="carName"><h2 id="carName"></h2><p id="carUlt"></p><ul id="carArms"></ul><button id="toTune"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M30 5a12 12 0 0 0-11 16L5 35l8 8 14-14A12 12 0 0 0 42 13l-7 7-7-2-2-7 7-6z"/></svg><b>แต่งรถและอัปเกรด</b></button></section>
-  <div id="foot">
-    <button id="toCar" class="to"><img id="carImg" alt="" width="96" height="60"><span><small id="carNew">เลือกรถ</small><b id="carPick"></b></span></button>
-    <button id="toTrack" class="to"><img id="trackImg" alt="" width="96" height="54"><span><small id="trackNew">สนาม</small><b id="trackName"></b></span></button>
-    <div id="lapRow"><span id="lapL">รอบ</span><div id="lapPick" role="group" aria-labelledby="lapL"></div></div>
-    <div id="lvRow" class="pickRow"><span id="lvL">คู่แข่ง</span><div id="lvPick" role="group" aria-labelledby="lvL"></div></div>
-    <button id="start" class="go" disabled><span id="startT">กำลังโหลด</span><i id="load"></i></button>
-  </div>
-  <button id="install2" hidden>ติดตั้งลงเครื่อง</button><button id="quit" hidden>ออกจากเกม</button>
-</main>
+<main id="menu"><div id="lobby" data-s="title">
+  <div id="lkArt"><div id="lkPlates"></div><div id="lkCars"></div></div><div id="lkShade"></div>
+  <section id="lkTitle" class="lk" aria-label="หน้าเข้าเกม"><div class="full" style="background-image:url(assets/title-bg.webp)"></div><img class="full" id="lkTBot" src="assets/title-bot.webp" alt=""><img class="full" id="lkTCar" src="assets/title-car.webp" alt=""><div id="lkFlash"></div>
+    <h1 id="lkLogo"><img src="assets/title-logo.webp" alt="LEKZING"><b>เหล็กซิ่ง</b></h1><button id="lkTap" disabled><span>แตะเพื่อเริ่ม</span></button><i id="lkLoad"><u id="load"></u></i></section>
+  <section id="lkMenu" class="lk" aria-label="เมนูหลัก"><img id="lkBrand" src="assets/title-logo.webp" alt="LEKZING"><div class="lkTop"><span class="cup"><b id="lkTier"></b> <span id="lkCups">0</span></span><span class="nut lkCoins">0</span><button id="set" aria-label="ตั้งค่า"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M10 2h4l.6 2.700 1.900.8 2.400-1.500 2.800 2.800-1.500 2.400.8 1.900L23.700 12v0l-2.700 2-.8 1.900 1.500 2.400-2.800 2.800-2.400-1.500-1.900.8L14 23h-4l-.6-2.600-1.900-.8-2.400 1.500-2.800-2.800 1.500-2.400-.8-1.900L.3 14v-4l2.700-.6.8-1.900-1.500-2.400 2.800-2.800 2.400 1.500 1.900-.8zM12 8.500a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7z"/></svg></button></div>
+    <button id="lkMine"><small>รถของคุณ</small><b id="lkMineN"></b></button><div id="lkJobs" hidden></div>
+    <nav><button id="lkToPick"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M5 27l6-4 6-9h13l7 9 7 3v8h-4a5.500 5.500 0 0 0-11 0H19a5.500 5.500 0 0 0-11 0H5zM19 17l-4 6h8v-6zm7 0v6h7l-4-6z"/><circle cx="13.500" cy="34.500" r="3.800"/><circle cx="34.500" cy="34.500" r="3.800"/></svg>เลือกรถ<em id="lkNew"></em></button><button id="toTune"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M30 5a12 12 0 0 0-11 16L5 35l8 8 14-14A12 12 0 0 0 42 13l-7 7-7-2-2-7 7-6z"/></svg>แต่งรถ</button><button id="lkToJobs"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill-rule="evenodd" d="M10 6h28v36H10zm6 8v4h4v-4zm7 0v4h10v-4zm-7 9v4h4v-4zm7 0v4h10v-4zm-7 9v4h4v-4zm7 0v4h10v-4z"/></svg>ภารกิจ<i id="lkDone"></i></button></nav>
+    <button class="go" id="lkRace">แข่ง</button><em id="lkNewT"></em><button id="install2" hidden>ติดตั้งลงเครื่อง</button><button id="quit" hidden>ออกจากเกม</button></section>
+  <section id="lkPick" class="lk" aria-label="เลือกรถ"><div class="lkHead"><button class="lkBack" aria-label="กลับเมนู"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l3 3-5 5 5 5-3 3-8-8z"/></svg></button><h2>เลือกรถ</h2></div><div class="lkTop"><span class="nut lkCoins">0</span></div>
+    <button id="lkForm" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 0 1 8.500 6H23l-4 5-4-5h2.300A6 6 0 0 0 7 8.700L5 6.500A9 9 0 0 1 12 3zM5 10l4 5H6.700A6 6 0 0 0 17 15.300l2 2.200A9 9 0 0 1 3.500 15H1z"/></svg><span>ดูร่างหุ่น</span></button>
+    <div id="lkInfo"><h1 id="lkName"></h1><p id="lkAbout"></p><dl id="lkStat"></dl></div><ul id="lkArms"></ul><button class="lkArrow" id="lkPrev" aria-label="คันก่อนหน้า"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l3 3-5 5 5 5-3 3-8-8z"/></svg></button><button class="lkArrow" id="lkNext" aria-label="คันถัดไป"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4L6 7l5 5-5 5 3 3 8-8z"/></svg></button><div id="lkThumbs"></div><button class="go" id="lkUse">ใช้คันนี้</button></section>
+  <section id="lkSetup" class="lk" aria-label="ตั้งค่าการแข่ง"><div class="full" id="lkBack"></div><div id="lkDim"></div><div class="lkHead"><button class="lkBack" aria-label="กลับเมนู"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l3 3-5 5 5 5-3 3-8-8z"/></svg></button><h2>เลือกสนาม</h2></div><div id="lkTracks"></div>
+    <div class="lkOpt"><div><span id="lapL">รอบ</span><div id="lapPick" class="seg" role="group" aria-labelledby="lapL"></div></div><div><span id="lvL">คู่แข่ง</span><div id="lvPick" class="seg" role="group" aria-labelledby="lvL"></div></div></div><button id="start" class="go" disabled><span id="startT">กำลังโหลด</span></button></section>
+  <div id="lkWipe"></div>
+</div></main>
 <section id="tune" hidden aria-labelledby="tuneName"><div id="tuneDrag" aria-hidden="true"></div><div id="tuneTop"><button id="tuneBack">กลับ</button><h2 id="tuneName"></h2></div><button id="tuneBot">ดูร่างหุ่น</button>
   <div id="tunePanel"><div id="tuneTabs" role="tablist" aria-label="หมวดแต่งรถ"></div><div id="tuneBody"></div><div id="tuneFoot"><span class="nut" id="tuneCoins">0</span><button id="buy" class="go" hidden><span id="buyT"></span></button></div></div></section>
-<section id="res" hidden aria-labelledby="resT"><h2 id="resT"></h2><ol id="resL"></ol><div id="resS"></div><p id="resR"></p><p id="resF" hidden></p><div class="row"><button id="garage2">อู่และอัปเกรด</button><button id="again2" class="go">แข่งอีกครั้ง</button></div></section>
-<section id="sheet" class="over" hidden aria-labelledby="sheetT"><div class="box"><h2 id="sheetT">หยุดพัก</h2><ul id="rules" aria-label="สีบอกท่า"></ul><button id="resume" class="go">แข่งต่อ</button><div class="row"><button id="again">เริ่มใหม่</button><button id="relearn">ฝึกท่าใหม่</button><button id="garage">กลับอู่</button><button id="set2">ตั้งค่า</button><button id="quit2">ออกจากเกม</button></div></div></section>
+<section id="res" hidden aria-labelledby="resT"><h2 id="resT"></h2><ol id="resL"></ol><div id="resS"></div><p id="resR"></p><p id="resF" hidden></p><div class="row"><button id="garage2">เมนูหลัก</button><button id="again2" class="go">แข่งอีกครั้ง</button></div></section>
+<section id="sheet" class="over" hidden aria-labelledby="sheetT"><div class="box"><h2 id="sheetT">หยุดพัก</h2><ul id="rules" aria-label="สีบอกท่า"></ul><button id="resume" class="go">แข่งต่อ</button><div class="row"><button id="again">เริ่มใหม่</button><button id="relearn">ฝึกท่าใหม่</button><button id="garage">กลับเมนู</button><button id="set2">ตั้งค่า</button><button id="quit2">ออกจากเกม</button></div></div></section>
 <section id="settings" class="over" role="dialog" aria-modal="true" aria-labelledby="setT" hidden>
   <div class="box"><h2 id="setT">ตั้งค่า</h2>
   <div class="opts">
@@ -83,8 +80,6 @@
   <div class="row"><button id="done" class="on">เสร็จแล้ว</button><button id="install" hidden>ติดตั้งลงเครื่อง</button><button id="quit3">ออกจากเกม</button></div></div>
 </section>
 <button id="set3" hidden></button>
-<section id="cars" class="over sheetL" role="dialog" aria-modal="true" aria-labelledby="carsT" hidden><div class="box"><div class="shHead"><h2 id="carsT">เลือกรถ</h2><button id="carsX">ปิด</button></div><div id="carsL"></div></div></section>
-<section id="tracks" class="over sheetL" role="dialog" aria-modal="true" aria-labelledby="trackT" hidden><div class="box"><div class="shHead"><h2 id="trackT">เลือกสนาม</h2><button id="trackX">ปิด</button></div><div id="trackL"></div></div></section>
 <div id="veil" role="status" hidden><img id="veilImg" alt=""><p><b id="veilT"></b><span id="veilW"></span><i><u id="veilU"></u></i></p></div>
 <section id="tip" class="over" role="dialog" aria-modal="true" aria-labelledby="tipT" hidden><div class="box"><h2 id="tipT">ติดตั้งบน iPhone</h2><ol><li>แตะปุ่มแชร์ของ Safari</li><li>เลือก “เพิ่มไปยังหน้าจอโฮม”</li><li>เปิดเกมจากไอคอนบนหน้าจอโฮม เกมจะเต็มจอ</li></ol><div class="row"><button id="tipOk" class="on">เข้าใจแล้ว</button></div></div></section>
 <section id="bye" class="over" hidden><div class="box"><h2>แล้วเจอกันใหม่</h2><p id="byeT"></p><div class="row"><button id="stay" class="on">กลับเข้าเกม</button></div></div></section>
@@ -93,6 +88,6 @@
 <div id="toast" role="status"></div>
 <p id="fail" role="alert" hidden></p>
 <script src="lib/three.min.js"></script>
-<script src="core.js"></script><script src="path.js"></script><script src="view.js"></script><script src="models.js"></script><script src="fx.js"></script><script src="world.js"></script><script src="kitchen.js"></script><script src="sound.js"></script><script src="song.js"></script><script src="kitfx.js"></script><script src="meta.js"></script><script src="help.js"></script><script src="gear.js"></script><script src="live.js"></script><script src="run.js"></script><script src="arms.js"></script><script src="tricks.js"></script><script src="cars.js"></script><script src="cars2.js"></script><script src="cars3.js"></script><script src="cars4.js"></script><script src="market.js"></script><script src="toys.js"></script><script src="drive.js"></script><script src="foe.js"></script><script src="feel.js"></script><script src="main.js"></script><script src="garage.js"></script><script src="app.js"></script>
+<script src="core.js"></script><script src="path.js"></script><script src="view.js"></script><script src="models.js"></script><script src="fx.js"></script><script src="world.js"></script><script src="kitchen.js"></script><script src="sound.js"></script><script src="song.js"></script><script src="kitfx.js"></script><script src="meta.js"></script><script src="help.js"></script><script src="gear.js"></script><script src="live.js"></script><script src="run.js"></script><script src="arms.js"></script><script src="tricks.js"></script><script src="cars.js"></script><script src="cars2.js"></script><script src="cars3.js"></script><script src="cars4.js"></script><script src="market.js"></script><script src="toys.js"></script><script src="drive.js"></script><script src="foe.js"></script><script src="feel.js"></script><script src="main.js"></script><script src="garage.js"></script><script src="app.js"></script><script src="lobby.js"></script>
 </body>
 </html>
