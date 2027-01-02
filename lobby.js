@@ -36,10 +36,10 @@ window.Lobby = (() => {
 
   // ---- going from screen to screen
   function go(s, wipe) {
-    const f = () => { const from = at; at = s; box.dataset.s = s; if (s === 'menu') { cur = profile.pick; robot = false; stand(); } if (s === 'pick') { stand(); } if (s === 'setup') setup(); if (from === 'title') $('lkTitle').classList.remove('play'); syncBack(); };
+    const f = () => { const from = at; at = s; box.dataset.s = s; if (s === 'menu') { cur = profile.pick; robot = false; stand(); } if (s === 'pick') { stand(); } if (s === 'setup') setup(from === 'fit'); if (s === 'fit') Fit.open(track); if (from === 'title') $('lkTitle').classList.remove('play'); syncBack(); };
     if (!wipe || calm) return f(); const w = $('lkWipe'); w.classList.remove('on'); void w.offsetWidth; w.classList.add('on'); whoosh(); setTimeout(f, 290);
   }
-  const back = () => { if (at !== 'pick' && at !== 'setup') return false; tap(); go('menu'); return true; };
+  const back = () => { if (at === 'fit') { tap(); go('setup'); return true; } if (at !== 'pick' && at !== 'setup') return false; tap(); go('menu'); return true; };
   // called by the game: after a race, and whenever something on show has changed
   function home() { if (at !== 'title') go('menu'); }
   function paint() { news(); if (at === 'menu') { cur = profile.pick; stand(); } }
@@ -49,11 +49,11 @@ window.Lobby = (() => {
   }
 
   // ---- race setup
-  function setup() { track = COURSE.k; paintTracks(); const b = $('lkTracks').children[track]; $('lkTracks').scrollLeft = b.offsetLeft - 28; if (freshTrack(TRACKS[track])) seenT(track); }
+  function setup(keep) { if (!keep) track = COURSE.k; paintTracks(); const b = $('lkTracks').children[track]; $('lkTracks').scrollLeft = b.offsetLeft - 28; if (freshTrack(TRACKS[track])) seenT(track); }
   const seenT = k => { profile.seen['t_' + TRACKS[k].id] = 1; save(); news(); };
   function paintTracks() {
-    const L = $('lkTracks'); if (!L.children.length) L.replaceChildren(...TRACKS.map((T, k) => { const b = document.createElement('button'); b.innerHTML = `<img src="assets/track-${T.id}.webp" alt="" loading="lazy"><span><b>${T.name}</b>${T.about}<small></small></span>`; b.onclick = () => { tap(); track = k; if (freshTrack(T)) seenT(k); paintTracks(); b.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', inline: 'center', block: 'nearest' }); }; return b; }));
-    [...L.children].forEach((b, k) => { const T = TRACKS[k], t = profile.best[bestKey(T)]; b.setAttribute('aria-pressed', k === track); b.querySelector('small').textContent = t ? `ดีที่สุด ${clockT(t)} (${LAPS} รอบ)` : 'ยังไม่มีสถิติ'; b.querySelector('em')?.remove(); if (freshTrack(T)) b.insertAdjacentHTML('beforeend', '<em>ใหม่</em>'); }); $('lkBack').style.backgroundImage = `url(assets/track-${TRACKS[track].id}.webp)`;
+    const L = $('lkTracks'); if (!L.children.length) L.replaceChildren(...TRACKS.map((T, k) => { const b = document.createElement('button'); b.innerHTML = `<img src="assets/track-${T.id}.webp" alt="" loading="lazy"><span>${Fit.strip(k)}<b>${T.name}</b>${T.about}<small></small></span>`; b.onclick = () => { tap(); track = k; if (freshTrack(T)) seenT(k); paintTracks(); b.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', inline: 'center', block: 'nearest' }); }; return b; }));
+    [...L.children].forEach((b, k) => { const T = TRACKS[k], t = profile.best[bestKey(T)]; b.setAttribute('aria-pressed', k === track); b.querySelector('small').textContent = t ? `ดีที่สุด ${clockT(t)} (${LAPS} รอบ)` : 'ยังไม่มีสถิติ'; b.querySelector('em')?.remove(); if (freshTrack(T)) b.insertAdjacentHTML('beforeend', '<em>ใหม่</em>'); }); $('lkBack').style.backgroundImage = $('fxBack').style.backgroundImage = `url(assets/track-${TRACKS[track].id}.webp)`; Fit.chip(track);
   }
   async function race() { if (!me || moving || $('start').disabled) return; thud(); audioStart(); snd.ctx?.resume?.(); askFull(); const k = track; if (k !== COURSE.k) { await moveTo(k); if (COURSE.k !== k) return; } start(); }
 
@@ -86,7 +86,7 @@ window.Lobby = (() => {
   $('lkThumbs').replaceChildren(...CARS.map((c, i) => { const b = document.createElement('button'); b.setAttribute('aria-label', c.name); b.innerHTML = `<img src="${carImg(c)}" alt="" width="440" height="205">${freshCar(c) ? '<em>ใหม่</em>' : ''}`; b.onclick = () => look(i); return b; }));
   $('lkTap').onclick = () => { if ($('lkTap').disabled) return; audioStart(); snd.ctx?.resume?.(); thud(); askFull(); go('menu', true); };
   $('lkToPick').onclick = $('lkMine').onclick = () => { tap(); $('lkJobs').hidden = true; go('pick'); }; $('lkToJobs').onclick = () => { tap(); $('lkJobs').hidden = !$('lkJobs').hidden; }; $('lkRace').onclick = () => { thud(); $('lkJobs').hidden = true; go('setup', true); };
-  for (const b of box.querySelectorAll('.lkBack')) b.onclick = back; $('start').onclick = race; $('lkPrev').onclick = () => turn(-1); $('lkNext').onclick = () => turn(1);
+  for (const b of box.querySelectorAll('.lkBack')) b.onclick = back; $('start').onclick = $('fxGo').onclick = race; $('lkFit').onclick = () => { tap(); go('fit'); }; $('lkPrev').onclick = () => turn(-1); $('lkNext').onclick = () => turn(1);
   $('lkForm').onclick = () => { robot = !robot; whoosh(); stand(); if (!calm) cars[1].animate([{ filter: 'brightness(5)', scale: .88 }, { filter: 'brightness(1)', scale: 1 }], { duration: 360, easing: 'cubic-bezier(.2,1.3,.4,1)' }); };
   $('lkUse').onclick = () => { thud(); const i = cur, other = i !== profile.pick; if (other) choose(i).then(shoot); go('menu', true); };
   const P = $('lkPick'); P.addEventListener('pointerdown', e => { if (e.target.closest('button,#lkThumbs')) return; drag = { x: e.clientX, t: performance.now(), d: 0 }; try { P.setPointerCapture(e.pointerId); } catch {} });
@@ -96,5 +96,5 @@ window.Lobby = (() => {
   for (const b of $('lapPick').children) b.addEventListener('click', () => { if (at === 'setup') paintTracks(); });
   addEventListener('resize', fit); fit(); stand(); news(); top(); recall().then(() => { if (at !== 'pick') stand(); });
   Promise.all(['bg', 'car', 'bot', 'logo'].map(n => { const m = new Image(); m.src = `assets/title-${n}.webp`; return m.decode().catch(() => {}); })).then(() => $('lkTitle').classList.add('play'));
-  return { go, home, back, paint, top, news, shoot, ready() { $('lkTap').disabled = false; shoot(); }, get at() { return at; }, get deep() { return at === 'pick' || at === 'setup'; } };
+  return { go, home, back, paint, top, news, shoot, ready() { $('lkTap').disabled = false; shoot(); }, get at() { return at; }, get deep() { return at === 'pick' || at === 'setup' || at === 'fit'; } };
 })();
