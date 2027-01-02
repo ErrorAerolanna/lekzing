@@ -13,7 +13,7 @@ const SONGS = Object.fromEntries(['title', 'menu', 'garden', 'kitchen', 'market'
 const MIX = { menu: { base: .3, phin: .8, cut: 2400, rate: 1 }, garden: { base: 1, gtr: 1, phin: .85, hot: 1, fin: 1, rate: 1 }, kitchen: { base: .95, gtr: .3, phin: 1.15, hot: .9, fin: 1, rate: 1 }, market: { base: 1.05, gtr: .55, phin: 1.15, hot: 1, fin: 1.1, rate: 1.0595 }, toy: { base: .85, gtr: 0, phin: 1.2, hot: .9, fin: .9, rate: 1.1225 }, boss: { base: 1.1, gtr: 1.15, phin: .5, hot: 1.1, fin: .9, all: true, rate: 1.0595 } }; MIX.title = MIX.win = MIX.menu; MIX.ruin = MIX.garden;
 const PICKS = [['', 'ตามสนาม'], ['garden', 'โต๊ะเรียน'], ['kitchen', 'โลกครัว'], ['market', 'ตลาดและงานวัด'], ['toy', 'ร้านของเล่น'], ['ruin', 'เมืองโบราณ'], ['boss', 'บอส']]; let songPick = clamp(store.get('songPick', 0), 0, PICKS.length - 1), opening = true;
 // The title song is the first thing heard and goes on over the main menu, until the player goes anywhere else.
-const raceSong = () => PICKS[songPick][0] || (SONGS[TRACK.world] ? TRACK.world : 'kitchen');
+const raceSong = () => PICKS[songPick][0] || (SONGS[TRACK.world] ? TRACK.world : ({ bench: 'garden', beach: 'market', tank: 'kitchen', loft: 'toy', rain: 'garden' })[TRACK.world] || 'kitchen');
 function placeNow() {
   const at = window.Lobby?.at; if (state !== 'load' && (state !== 'menu' || tuning || at === 'pick' || at === 'setup')) opening = false;
   if (state === 'menu' || state === 'load') return song.try > 0 && PICKS[songPick][0] ? PICKS[songPick][0] : opening ? 'title' : 'menu';
