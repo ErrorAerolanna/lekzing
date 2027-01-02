@@ -1,10 +1,10 @@
 // Setting the machine up for the course: what the road is made of, what goes on the car for it, the pit, the change before the last lap.
 // ---- the ground ------------------------------------------------------------------------------------------------------------
-const GROUND = { dry: { n: 'ทางแห้ง', c: '#ff9a3a' }, wet: { n: 'ทางเปียก', c: '#2fa8ff' }, ice: { n: 'น้ำแข็ง', c: '#c4f1ff' }, rough: { n: 'ทางขรุขระ', c: '#b57a45' } }, MADE = { water: 'wet', pipe: 'wet', wetm: 'wet', dock: 'wet', ice: 'ice', snowy: 'ice', pasta: 'rough', railw: 'rough', awnr: 'rough' };
+const GROUND = { dry: { n: 'ทางแห้ง', c: '#ff9a3a' }, wet: { n: 'ทางเปียก', c: '#2fa8ff' }, ice: { n: 'น้ำแข็ง', c: '#c4f1ff' }, rough: { n: 'ทางขรุขระ', c: '#b57a45' } }, MADE = { water: 'wet', pipe: 'wet', wetm: 'wet', dock: 'wet', ice: 'ice', snowy: 'ice', pasta: 'rough', railw: 'rough', awnr: 'rough', pave: 'rough', wallr: 'rough' };
 // What happens to each course before its last lap. `g` is what the open road turns into; `dark` puts the lights out.
 const CHANGE = {
   garden: { n: 'ฝนตกหนัก', g: 'wet' }, counter: { n: 'แป้งหกเต็มทาง', g: 'rough' }, stove: { n: 'น้ำซุปหก', g: 'wet' }, fridge: { n: 'น้ำแข็งละลาย', g: 'wet' }, talad: { n: 'ข้าวสารหก', g: 'rough' },
-  wat: { n: 'ไฟดับทั้งงาน', dark: true }, nam: { n: 'น้ำลด เหลือแต่โคลน', g: 'rough' }, block: { n: 'กระบะทรายถล่ม', g: 'rough' }, train: { n: 'หิมะตก', g: 'ice' }, claw: { n: 'ไฟตู้ดับ', dark: true }
+  wat: { n: 'ไฟดับทั้งงาน', dark: true }, nam: { n: 'น้ำลด เหลือแต่โคลน', g: 'rough' }, block: { n: 'กระบะทรายถล่ม', g: 'rough' }, train: { n: 'หิมะตก', g: 'ice' }, claw: { n: 'ไฟตู้ดับ', dark: true }, ruin: { n: 'ฝนเทกลางป่า', g: 'wet' }
 };
 const madeOf = R => R.look === 'ice' || R.look === 'snowy' ? 'ice' : R.flood || R.wet ? 'wet' : R.world === 'cave' ? 'rough' : MADE[R.look] || 'dry';
 const turned = (lap, T = TRACK, n = LAPS) => n > 1 && lap >= n - 1 ? CHANGE[T.id] : null;

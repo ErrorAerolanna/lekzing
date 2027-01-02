@@ -27,7 +27,7 @@ const kindOfThing = e => e.t === 'help' ? e.kind : e.t === 'gear' ? e.k2 : ITEMS
 const WETS = ['counter', 'fridge', 'nam'], OBS = {
   garden: 'pencil barrel root cloudbar laserl|ruler limbo stal kitebar|balloonb brick cone dice crystalb datab|weight stamp wallb', counter: 'kpin ktinr|kspat krail|kcup kduck ktinb ktom|kiron kmallet kpanb wallb', stove: 'kburn kpin ktinr|krack krail kspat|kcup ktinb ktom|kiron kmallet kpanb wallb', fridge: 'kpop ktinr|kicicle krail|kiceb|kiron kmallet kpanb wallb',
   talad: 'mcane mdrumb mrolls|mhang mlimbo|mcrateb mjarb mmelb|mmortb mpestb mbellb wallb', wat: 'mcane mdrumb|mhang mlimbo|mcrateb mjarb mmelb|mmortb mpestb mbellb wallb', nam: 'kfoam mcane mrolls|mhang mlimbo|mcrateb mjarb mmelb|mmortb mpestb mbellb wallb',
-  block: 'tdomb tfenceb tspoolb|tflagb tlimbo|tcapb tcubeb tgiftb|tkeyb tclawb tballb wallb', train: 'tdomb tfenceb tspoolb|tflagb tlimbo|tcapb tcubeb tgiftb|tkeyb tclawb tballb wallb', claw: 'tdomb tfenceb tspoolb|tflagb tlimbo|tcapb tcubeb tgiftb|tkeyb wallb' };
+  block: 'tdomb tfenceb tspoolb|tflagb tlimbo|tcapb tcubeb tgiftb|tkeyb tclawb tballb wallb', train: 'tdomb tfenceb tspoolb|tflagb tlimbo|tcapb tcubeb tgiftb|tkeyb tclawb tballb wallb', ruin: 'ropeb rstepb rrollb|rclothb rlimbo|rcrateb rpotb rurnb|rhardb rstampb rballb wallb', claw: 'tdomb tfenceb tspoolb|tflagb tlimbo|tcapb tcubeb tgiftb|tkeyb wallb' };
 const kindsIn = k => Object.keys(ITEMS).filter(q => q !== 'wet' || WETS.includes(TRACKS[k].id));
 const blocksIn = k => (OBS[TRACKS[k].id] || '').split('|').map(L => [...new Set(L.split(' ').map(q => CALLED[q]?.[0]).filter(Boolean))].join(' '));
 
