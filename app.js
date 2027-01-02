@@ -15,7 +15,7 @@ function syncBack() {
   stayAwake(racing()); if (!useBack || undoing) return; const need = racing() || !$('settings').hidden || window.Lobby?.deep || tuning;
   if (need && !guard) { history.pushState({ game: 1 }, ''); guard = true; } else if (!need && guard) { undoing = true; history.back(); }
 }
-addEventListener('popstate', () => { guard = false; if (undoing) { undoing = false; syncBack(); return; } if (!$('settings').hidden) closeSettings(); else if (tuning) closeTune(); else if (window.Lobby?.back()) ; else if (racing()) pause(); syncBack(); });
+addEventListener('popstate', () => { guard = false; if (undoing) { undoing = false; syncBack(); return; } if (!$('settings').hidden) closeSettings(); else if (tuning) closeTune(); else if (racing()) pause(); else window.Lobby?.back(); syncBack(); });
 if (history.state?.game) history.replaceState(null, '');
 
 function leave() {
