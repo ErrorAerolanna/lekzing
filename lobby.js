@@ -55,7 +55,7 @@ window.Lobby = (() => {
     const L = $('lkTracks'); if (!L.children.length) L.replaceChildren(...TRACKS.map((T, k) => { const b = document.createElement('button'); b.innerHTML = `<img src="assets/track-${T.id}.webp" alt="" loading="lazy"><span>${Fit.strip(k)}<b>${T.name}</b>${T.about}<small></small></span>`; b.onclick = () => { tap(); track = k; if (freshTrack(T)) seenT(k); paintTracks(); b.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', inline: 'center', block: 'nearest' }); }; return b; }));
     [...L.children].forEach((b, k) => { const T = TRACKS[k], t = profile.best[bestKey(T)]; b.setAttribute('aria-pressed', k === track); b.querySelector('small').textContent = t ? `ดีที่สุด ${clockT(t)} (${LAPS} รอบ)` : 'ยังไม่มีสถิติ'; b.querySelector('em')?.remove(); if (freshTrack(T)) b.insertAdjacentHTML('beforeend', '<em>ใหม่</em>'); }); $('lkBack').style.backgroundImage = $('fxBack').style.backgroundImage = `url(assets/track-${TRACKS[track].id}.webp)`; Fit.chip(track);
   }
-  async function race() { if (!me || moving || $('start').disabled) return; thud(); audioStart(); snd.ctx?.resume?.(); askFull(); const k = track; if (k !== COURSE.k) { await moveTo(k); if (COURSE.k !== k) return; } start(); }
+  async function race() { if (!me || moving || $('start').disabled) return; thud(); audioStart(); snd.ctx?.resume?.(); askFull(); const k = track; if (k !== COURSE.k) { await moveTo(k); if (COURSE.k !== k) return; } if (await Guide.before()) start(); }
 
   // ---- a picture of the player's own car, taken in 3D when it is no longer the one from the factory
   const own = i => { const id = CARS[i].id, m = profile.mod?.[id] || {}, lv = profile.lv[id] || [], P = Object.entries(m.parts || {}).filter(([s, c]) => c && c !== id); return m.main !== undefined || m.trim !== undefined || m.glow !== undefined || m.pat || P.length || lv.some(v => v > 2) ? JSON.stringify([m.main, m.trim, m.glow, m.pat, P, lv.map(v => v > 4 ? 2 : v > 2 ? 1 : 0)]) : ''; };
@@ -96,5 +96,5 @@ window.Lobby = (() => {
   for (const b of $('lapPick').children) b.addEventListener('click', () => { if (at === 'setup') paintTracks(); });
   addEventListener('resize', fit); fit(); stand(); news(); top(); recall().then(() => { if (at !== 'pick') stand(); });
   Promise.all(['bg', 'car', 'bot', 'logo'].map(n => { const m = new Image(); m.src = `assets/title-${n}.webp`; return m.decode().catch(() => {}); })).then(() => $('lkTitle').classList.add('play'));
-  return { go, home, back, paint, top, news, shoot, ready() { $('lkTap').disabled = false; shoot(); }, get at() { return at; }, get deep() { return at === 'pick' || at === 'setup' || at === 'fit'; } };
+  return { go, home, back, paint, top, news, shoot, ready() { $('lkTap').disabled = false; shoot(); }, get at() { return at; }, get track() { return at === "setup" ? track : undefined; }, get deep() { return at === 'pick' || at === 'setup' || at === 'fit'; } };
 })();

@@ -12,10 +12,10 @@ let lock = null; async function stayAwake(on) { try { if (on && !lock) { lock = 
 // One extra history entry exists only while there is something to go back from; without it the phone closes the game itself.
 const racing = () => (state === 'race' || state === 'count') && !me?.done; let guard = false, undoing = false; const useBack = !framed && !apple;
 function syncBack() {
-  stayAwake(racing()); if (!useBack || undoing) return; const need = racing() || !$('settings').hidden || window.Lobby?.deep || tuning;
+  stayAwake(racing()); if (!useBack || undoing) return; const need = racing() || !$('settings').hidden || window.Lobby?.deep || tuning || Layers.length;
   if (need && !guard) { history.pushState({ game: 1 }, ''); guard = true; } else if (!need && guard) { undoing = true; history.back(); }
 }
-addEventListener('popstate', () => { guard = false; if (undoing) { undoing = false; syncBack(); return; } if (!$('settings').hidden) closeSettings(); else if (tuning) closeTune(); else if (racing()) pause(); else window.Lobby?.back(); syncBack(); });
+addEventListener('popstate', () => { guard = false; if (undoing) { undoing = false; syncBack(); return; } if (Layers.length) Layers[Layers.length - 1](); else if (!$('settings').hidden) closeSettings(); else if (tuning) closeTune(); else if (racing()) pause(); else window.Lobby?.back(); syncBack(); });
 if (history.state?.game) history.replaceState(null, '');
 
 function leave() {
@@ -35,7 +35,7 @@ let openedBy = null; function openSettings(e) { openedBy = e?.currentTarget; pai
 function closeSettings() { $('settings').hidden = true; syncBack(); openedBy?.focus?.({ preventScroll: true }); }
 function paintSettings() {
   $('cam').textContent = CAMS[camMode]; $('snd').textContent = onoff(snd.on); $('mus').textContent = onoff(snd.music); $('qual').textContent = quality < 0 ? 'อัตโนมัติ' : QN[quality]; $('sens').textContent = SENS[sens]; $('vib').textContent = onoff(vib); $('songB').textContent = PICKS[songPick][1]; $('fpsB').textContent = onoff(FPS.on);
-  $('auto').textContent = onoff(camAuto); $('mirB').textContent = ['ปิด', 'เด้งขึ้นเอง', 'เปิดตลอด'][MIR.mode]; $('shk').textContent = ['ปิด', 'เบา', 'เต็ม'][shakeK]; $('full').textContent = onoff(!!document.fullscreenElement); $('rowFull').hidden = !canFull; $('rowVib').hidden = !navigator.vibrate || !touchy; $('rowSens').hidden = !touchy;
+  $('auto').textContent = onoff(camAuto); $('mirB').textContent = ['ปิด', 'เด้งขึ้นเอง', 'เปิดตลอด'][MIR.mode]; $('shk').textContent = ['ปิด', 'เบา', 'เต็ม'][shakeK]; $('full').textContent = onoff(!!document.fullscreenElement); $('rowFull').hidden = !canFull; $('rowVib').hidden = !navigator.vibrate || !touchy; $('rowSens').hidden = ctlMode() === 'keys'; ctlPaint();
   $('install').hidden = !hosted || standalone || !(asked || apple); $('install2').hidden = $('install').hidden;
 }
 $('set').onclick = $('set3').onclick = $('set2').onclick = openSettings; $('done').onclick = closeSettings;
@@ -51,7 +51,7 @@ $('songB').onclick = () => { songPick = (songPick + 1) % PICKS.length; store.set
 $('fpsB').onclick = () => { FPS.on = !FPS.on; store.set('fps', FPS.on); fpsShow(); paintSettings(); };
 $('vib').onclick = () => { vib = !vib; store.set('vib', vib); buzz(40); paintSettings(); };
 $('full').onclick = () => { if (document.fullscreenElement) { leaving = true; wantFull = false; document.exitFullscreen().finally(() => leaving = false); } else { wantFull = true; enterFull(); } store.set('full', wantFull); };
-addEventListener('keydown', e => { if (e.code === 'Escape' && !$('settings').hidden) { e.stopImmediatePropagation(); closeSettings(); } else if (e.code === 'Escape' && tuning) closeTune(); }, true);
+addEventListener('keydown', e => { if (e.code === 'Escape' && Layers.length) { e.stopImmediatePropagation(); Layers[Layers.length - 1](); } else if (e.code === 'Escape' && !$('settings').hidden) { e.stopImmediatePropagation(); closeSettings(); } else if (e.code === 'Escape' && tuning) closeTune(); }, true);
 
 // ---- installing: Android and computers ask by themselves, an iPhone needs the share menu ---------------------
 let asked = null; addEventListener('beforeinstallprompt', e => { e.preventDefault(); asked = e; paintSettings(); }); addEventListener('appinstalled', () => { asked = null; paintSettings(); });
