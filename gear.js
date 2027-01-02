@@ -27,7 +27,7 @@ function gearKit() {
 
 // ---- on the car ------------------------------------------------------------------------------------------------------
 function fitOn(r, k, quiet) {
-  if (r.done || r.wreck > 0) return; const human = mine(r), near = away(r, me) < 90; if (human) { me.fits++; count2('coin'); }
+  if (r.done || r.wreck > 0) return; const human = mine(r), near = away(r, me) < 90; if (human) { learn(k); me.fits++; count2('coin'); }
   if (near) { ringOn(r, 5, HDR(MINT, 1.8), .35); sparkle(pos(r, 1.5), 12, r, HDR(MINT, 2.4), 10); }
   if (r.full > 0) { r.full = Math.min(9, r.full + 1.4); if (human) { gain(6); fitSound(3); combo('เติมเต็มสูบ'); } return; }
   if (has(r, k)) { if (human) { gain(16); fitSound(0); combo('อะไหล่ซ้ำ ได้พลัง'); } else r.energy = Math.min(FULL, r.energy + 12); return; }

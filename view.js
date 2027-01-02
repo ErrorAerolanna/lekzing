@@ -25,20 +25,19 @@ const up = pass(`uniform sampler2D t; uniform vec2 px; uniform float k;
   vec3 s(float x, float y){ return texture2D(t, v + vec2(x, y) * px).rgb; }
   void main(){ vec3 c = (s(-1., 0.) + s(1., 0.) + s(0., -1.) + s(0., 1.)) * 2. + s(-1., -1.) + s(1., -1.) + s(-1., 1.) + s(1., 1.) + s(0., 0.) * 4.; gl_FragColor = vec4(c / 16. * k, 1.); }`, { t: U(null), px: U(new THREE.Vector2()), k: U(1) }, { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, transparent: true });
 const film = pass(`uniform sampler2D t, glow; uniform float speed, time, sat, flash, hurt, aspect, exposure, desat, vig; uniform vec4 w0, w1; uniform vec3 tint; uniform vec2 focus;
-  // AgX tone curve (Troy Sobotka), polynomial fit by Benjamin Wrensch
-  vec3 agx(vec3 c){ const mat3 a = mat3(.842479062253094, .0423282422610123, .0423756549057051, .0784335999999992, .878468636469772, .0784336, .0792237451477643, .0791661274605434, .879142973793104);
-    c = a * max(c, vec3(1e-6)); c = clamp((log2(c) + 12.47393) / 16.5, 0., 1.); vec3 x2 = c * c, x4 = x2 * x2; c = 15.5 * x4 * x2 - 40.14 * x4 * c + 31.96 * x4 - 6.868 * x2 * c + .4298 * x2 + .1191 * c - .00232;
-    float l = dot(c, vec3(.2126, .7152, .0722)); c = pow(max(c, 0.), vec3(1.42)) * 1.05; l = dot(c, vec3(.2126, .7152, .0722)); c = l + sat * (c - l);
-    const mat3 b = mat3(1.19687900512017, -.0528968517574562, -.0529716355144438, -.0980208811401368, 1.15190312990417, -.0980434501171241, -.0990297440797205, -.0989611768448433, 1.15107367264116); return clamp(b * c, 0., 1.); }
+  // the picture's own curve: bright things keep their warmth, shade keeps its colour
+  vec3 agx(vec3 c);
+  float crv(float x){ return x * (2.2 * x + .06) / (x * (2.1 * x + .62) + .16); }
+  vec3 agx(vec3 c){ c = max(c, vec3(0.)); float l = dot(c, vec3(.25, .65, .1)); vec3 a = vec3(crv(c.r), crv(c.g), crv(c.b)); c = clamp(mix(c / max(l, 1e-4) * crv(l), a, .7), 0., 1.); l = dot(c, vec3(.2126, .7152, .0722)); c = l + (.42 + sat * .42) * (c - l); return pow(clamp(c, 0., 1.), vec3(.4545)); }
   vec2 wave(vec2 p, vec4 w){ vec2 d = (p - w.xy) * vec2(aspect, 1.); float r = length(d), e = (r - w.z) / .05; return w.w * exp(-e * e) * d / max(r, .001) * vec2(1. / aspect, 1.) * .05; }
   void main(){
-    vec2 p = v; p -= wave(p, w0) + wave(p, w1); vec2 dir = p - focus; float r = length(dir * vec2(aspect, 1.)); vec3 c = vec3(0.); float a = speed * smoothstep(.18, 1.0, r) * .06;
+    vec2 p = v; p -= wave(p, w0) + wave(p, w1); vec2 dir = p - focus; float r = length(dir * vec2(aspect, 1.)); vec3 c = vec3(0.); float a = speed * smoothstep(.3, 1.1, r) * .034;
     float j = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
     if (a > .0006) { for (int i = 0; i < 7; i++) c += texture2D(t, p - dir * a * (float(i) + j) / 1.0 * .5).rgb; c /= 7.; } else c = texture2D(t, p).rgb;
     float cm = .7 * (1. - smoothstep(.0, .012, a)), ca = (.0009 + speed * .0011) * r; c.r = mix(c.r, texture2D(t, p - dir * ca * 1.6 - dir * a * .5).r, cm); c.b = mix(c.b, texture2D(t, p + dir * ca * 1.6 - dir * a * .5).b, cm);
     vec3 g = texture2D(glow, p).rgb; c = min(c, vec3(14.)) + g * .13 + flash * tint; c *= exposure; c *= 1. - vig * smoothstep(.35, 1.15, r);
     float l = dot(c, vec3(.2126, .7152, .0722)); c = mix(c, vec3(l) * vec3(.75, .9, 1.2), desat); c = agx(c);
-    c = mix(c, c * vec3(1.03, 1., .97) + vec3(-.004, .0, .012) * (1. - c), 1.); c = mix(c, vec3(.75, .02, .0), min(hurt, 1.) * smoothstep(.34, 1.05, r) * .82); c += (j - .5) * .018;
+    c = mix(c, c * vec3(1.03, 1., .97) + vec3(-.004, .0, .012) * (1. - c), 1.); c = mix(c, vec3(.75, .02, .0), min(hurt, 1.) * smoothstep(.34, 1.05, r) * .82); c += (j - .5) * .008;
     gl_FragColor = vec4(c, 1.); }`, { t: U(null), glow: U(null), speed: U(0), time: U(0), sat: U(1.5), flash: U(0), hurt: U(0), desat: U(0), vig: U(.5), aspect: U(1), exposure: U(1.6), w0: U(new THREE.Vector4(0, 0, 0, 0)), w1: U(new THREE.Vector4(0, 0, 0, 0)), tint: U(new THREE.Color(1, 1, 1)), focus: U(new THREE.Vector2(.5, .5)) });
 
 // How much the picture may cost. Each quality has a ceiling on pixels; EASE says what to give up, step by step, when this machine cannot keep up.

@@ -34,7 +34,7 @@ function callLive(kind, R = me.rail, s = me.s + 190) {
 function dropLive() { if (LV?.m) scene.remove(LV.m); LV = null; }
 function clearLive() { dropLive(); dropBoss(); balls.length = 0; me && (me.lvAt = '', me.bossed = false); }
 function planLive() {
-  if (lesson || learning() || me.done || BOSS) return; const R = me.rail, whole = COURSE.total * LAPS, p = me.prog / whole;
+  if (practice || lesson || learning() || me.done || BOSS) return; const R = me.rail, whole = COURSE.total * LAPS, p = me.prog / whole;
   if (!me.bossed && p > (LAPS > 1 ? .44 : .4) && p < .74 && R.world === 'garden' && !R.last && !me.ult && !me.cut) { me.bossed = true; callBoss(); return; }
   const key = R.id + me.lap; if (me.lvAt === key || LV) return; if (me.s < 60) return; me.lvAt = key; if (R.world !== 'garden' || R.last || R.tube || me.t < 14 || Math.random() > .62) return;
   for (let s = me.s + 170; s < Math.min(R.len - 70, me.s + 420); s += 12) if (flatAt(R, s) && flatAt(R, s - 24) && !thingsOn(R, me.lap).some(e => !SAFE.has(e.t) && Math.abs(e.s - s) < 26 && e.dead < clock)) { const n = me.lvN = (me.lvN ?? Math.random() * 3 | 0) + 1; callLive(LIVE[n % 3], R, s); return; }

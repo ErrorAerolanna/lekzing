@@ -9,7 +9,7 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-180.png">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="LEKZING">
 <link rel="stylesheet" href="lib/font.css">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="ctrl.css"><link rel="stylesheet" href="guide.css">
 </head>
 <body>
 <div id="hud" hidden>
@@ -20,7 +20,6 @@
   <button id="pause" aria-label="หยุดพัก"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h4v14H7zM14 5h4v14h-4z"/></svg></button>
   <div id="mirror" aria-hidden="true" hidden><b id="mirN"></b></div>
   <div id="side" aria-hidden="true"><i></i><i></i></div>
-  <button id="bL" aria-label="กดค้างเพื่อมองหลัง"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill-rule="evenodd" d="M6 12h36c3 0 4 2 4 5l-3 13c-1 3-3 5-6 5H11c-3 0-5-2-6-5L2 17c0-3 1-5 4-5zM24 31l9-8h-6v-7h-6v7h-6z"/></svg></button>
   <div id="fork" hidden></div>
   <div id="place" aria-hidden="true"></div>
   <div id="combo" aria-hidden="true"><b id="comboN">0</b><span>คอมโบ<small id="comboT"></small></span></div>
@@ -34,10 +33,22 @@
   <div id="grd" aria-hidden="true"></div>
   <div id="boss" hidden><b id="bossT"></b><i><u id="bossB"></u></i></div>
   <div id="kmh" aria-hidden="true"><em id="bats"><i></i><i></i><i></i></em><b id="spd">0</b><span>กม./ชม.</span></div>
-  <button id="bT"><svg viewBox="0 0 48 48" aria-hidden="true"><path id="bTi" d="M24 5l6 5v7l8 3v13l-5 2v-9l-4-1v18h-4V32h-2v11h-4V25l-4 1v9l-5-2V20l8-3v-7z"/></svg><span id="bTt">แปลงร่าง</span><i id="pips"><u></u><u></u><u></u></i></button>
-  <button id="bN" aria-label="ไนตรัส กดค้าง"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M20 3h8v4h4v4h-3v3c5 2 8 6 8 11v20H11V25c0-5 3-9 8-11v-3h-3V7h4zM25 20l-8 12h6l-2 9 10-13h-7z" fill-rule="evenodd"/></svg><span>ไนตรัส</span></button>
-  <button id="b1" class="arm empty"></button>
-  <button id="b0" class="arm empty"></button>
+  <div id="ctl">
+    <div id="stick" class="cb" data-c="stick" role="group" aria-label="จอยเลี้ยว"><i class="dish"></i><i class="arw"></i><i class="knob"></i></div>
+    <button id="cL" class="cb" data-c="left" data-k="arrow-navy" aria-label="เลี้ยวซ้าย"><i class="fl"></i><i class="pl"></i><i class="rm"></i><span class="ic"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill-rule="evenodd" d="M31 7 14 24l17 17 6-6-11-11 11-11z"/></svg></span><b class="lb"></b><kbd></kbd><i class="zap"></i></button>
+    <button id="cR" class="cb" data-c="right" data-k="arrow-navy" aria-label="เลี้ยวขวา"><i class="fl"></i><i class="pl"></i><i class="rm"></i><span class="ic"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill-rule="evenodd" d="M17 7l17 17-17 17-6-6 11-11-11-11z"/></svg></span><b class="lb"></b><kbd></kbd><i class="zap"></i></button>
+    <button id="cU" class="cb" data-c="up" data-k="hex-blue"><i class="fl"></i><i class="pl"></i><i class="rm"></i><span class="ic"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill-rule="evenodd" d="M24 6 42 24H31v9H17v-9H6zM15 37h18v5H15z"/></svg></span><b class="lb">กระโดด</b><kbd></kbd><i class="zap"></i></button>
+    <button id="cD" class="cb" data-c="down" data-k="hex-yellow"><i class="fl"></i><i class="pl"></i><i class="rm"></i><span class="ic"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill-rule="evenodd" d="M6 6h36v6H6zM17 15h14v10h11L24 43 6 25h11z"/></svg></span><b class="lb">มุด</b><kbd></kbd><i class="zap"></i></button>
+    <button id="cG" class="cb" data-c="dodge" data-k="hex-teal"><i class="fl"></i><i class="pl"></i><i class="rm"></i><span class="ic"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill-rule="evenodd" d="M4 24 15 12v8h6v8h-6v8zM44 24 33 12v8h-6v8h6v8z"/></svg></span><b class="lb">พุ่งหลบ</b><kbd></kbd><i class="zap"></i></button>
+    <button id="cH" class="cb" data-c="hit" data-k="round-red"><i class="fl"></i><i class="pl"></i><i class="rm"></i><span class="ic"></span><b class="lb">โจมตี</b><kbd></kbd><i class="zap"></i></button>
+    <button id="bL" class="cb" data-c="look" data-k="hex-navy" aria-label="กดค้างเพื่อมองหลัง"><i class="fl"></i><i class="pl"></i><i class="rm"></i><span class="ic"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill-rule="evenodd" d="M6 12h36c3 0 4 2 4 5l-3 13c-1 3-3 5-6 5H11c-3 0-5-2-6-5L2 17c0-3 1-5 4-5zM24 31l9-8h-6v-7h-6v7h-6z"/></svg></span><b class="lb"></b><kbd></kbd><i class="zap"></i></button>
+    <button id="bT" class="cb" data-c="form" data-k="round-navy"><i class="fl"></i><i class="pl"></i><i class="rm"></i><span class="ic"><svg viewBox="0 0 48 48" aria-hidden="true"><path id="bTi" d="M24 5l6 5v7l8 3v13l-5 2v-9l-4-1v18h-4V32h-2v11h-4V25l-4 1v9l-5-2V20l8-3v-7z"/></svg></span><b class="lb" id="bTt">แปลงร่าง</b><i id="pips"><u></u><u></u><u></u></i><kbd></kbd><i class="zap"></i></button>
+    <button id="bN" class="cb" data-c="nos" data-k="round-blue" aria-label="ไนตรัส กดค้าง"><i class="fl"></i><i class="pl"></i><i class="rm"></i><span class="ic"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill-rule="evenodd" d="M20 3h8v4h4v4h-3v3c5 2 8 6 8 11v20H11V25c0-5 3-9 8-11v-3h-3V7h4zM25 20l-8 12h6l-2 9 10-13h-7z"/></svg></span><b class="lb">ไนตรัส</b><kbd></kbd><i class="zap"></i></button>
+    <button id="b1" class="cb" data-c="b" data-k="hex-navy"><i class="fl"></i><i class="pl"></i><i class="rm"></i><span class="ic"></span><b class="lb"></b><kbd></kbd><i class="zap"></i></button>
+    <button id="b0" class="cb" data-c="a" data-k="hex-navy"><i class="fl"></i><i class="pl"></i><i class="rm"></i><span class="ic"></span><b class="lb"></b><kbd></kbd><i class="zap"></i></button>
+  </div>
+  <div id="fxs" aria-hidden="true"></div>
+  <div id="tags" aria-hidden="true"></div>
 </div>
 <div id="big" aria-live="assertive"></div>
 <div id="cine" aria-hidden="true" hidden><i></i><i></i><p id="ultName"></p></div>
@@ -47,13 +58,13 @@
     <h1 id="lkLogo"><img src="assets/title-logo.webp" alt="LEKZING"><b>เหล็กซิ่ง</b></h1><button id="lkTap" disabled><span>แตะเพื่อเริ่ม</span></button><i id="lkLoad"><u id="load"></u></i></section>
   <section id="lkMenu" class="lk" aria-label="เมนูหลัก"><img id="lkBrand" src="assets/title-logo.webp" alt="LEKZING"><div class="lkTop"><span class="cup"><b id="lkTier"></b> <span id="lkCups">0</span></span><span class="nut lkCoins">0</span><button id="set" aria-label="ตั้งค่า"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M10 2h4l.6 2.700 1.900.8 2.400-1.500 2.800 2.800-1.500 2.400.8 1.900L23.700 12v0l-2.700 2-.8 1.900 1.500 2.400-2.800 2.800-2.400-1.500-1.900.8L14 23h-4l-.6-2.600-1.900-.8-2.400 1.500-2.800-2.800 1.500-2.400-.8-1.900L.3 14v-4l2.700-.6.8-1.900-1.500-2.400 2.800-2.800 2.400 1.500 1.900-.8zM12 8.500a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7z"/></svg></button></div>
     <button id="lkMine"><small>รถของคุณ</small><b id="lkMineN"></b></button><div id="lkJobs" hidden></div>
-    <nav><button id="lkToPick"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M5 27l6-4 6-9h13l7 9 7 3v8h-4a5.500 5.500 0 0 0-11 0H19a5.500 5.500 0 0 0-11 0H5zM19 17l-4 6h8v-6zm7 0v6h7l-4-6z"/><circle cx="13.500" cy="34.500" r="3.800"/><circle cx="34.500" cy="34.500" r="3.800"/></svg>เลือกรถ<em id="lkNew"></em></button><button id="toTune"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M30 5a12 12 0 0 0-11 16L5 35l8 8 14-14A12 12 0 0 0 42 13l-7 7-7-2-2-7 7-6z"/></svg>แต่งรถ</button><button id="lkToJobs"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill-rule="evenodd" d="M10 6h28v36H10zm6 8v4h4v-4zm7 0v4h10v-4zm-7 9v4h4v-4zm7 0v4h10v-4zm-7 9v4h4v-4zm7 0v4h10v-4z"/></svg>ภารกิจ<i id="lkDone"></i></button></nav>
+    <nav><button id="lkToPick"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M5 27l6-4 6-9h13l7 9 7 3v8h-4a5.500 5.500 0 0 0-11 0H19a5.500 5.500 0 0 0-11 0H5zM19 17l-4 6h8v-6zm7 0v6h7l-4-6z"/><circle cx="13.500" cy="34.500" r="3.800"/><circle cx="34.500" cy="34.500" r="3.800"/></svg>เลือกรถ<em id="lkNew"></em></button><button id="toTune"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M30 5a12 12 0 0 0-11 16L5 35l8 8 14-14A12 12 0 0 0 42 13l-7 7-7-2-2-7 7-6z"/></svg>แต่งรถ</button><button id="lkToJobs"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill-rule="evenodd" d="M10 6h28v36H10zm6 8v4h4v-4zm7 0v4h10v-4zm-7 9v4h4v-4zm7 0v4h10v-4zm-7 9v4h4v-4zm7 0v4h10v-4z"/></svg>ภารกิจ<i id="lkDone"></i></button><button id="lkBook"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill-rule="evenodd" d="M4 9c7-3 14-2 20 2 6-4 13-5 20-2v30c-7-3-14-2-20 2-6-4-13-5-20-2zM8 13v21c5-1 9 0 14 2V15c-4-3-9-3-14-2zm32 0c-5-1-10-1-14 2v21c5-2 9-3 14-2z"/></svg>คู่มือ</button></nav>
     <button class="go" id="lkRace">แข่ง</button><em id="lkNewT"></em><button id="install2" hidden>ติดตั้งลงเครื่อง</button><button id="quit" hidden>ออกจากเกม</button></section>
   <section id="lkPick" class="lk" aria-label="เลือกรถ"><div class="lkHead"><button class="lkBack" aria-label="กลับเมนู"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l3 3-5 5 5 5-3 3-8-8z"/></svg></button><h2>เลือกรถ</h2></div><div class="lkTop"><span class="nut lkCoins">0</span></div>
     <button id="lkForm" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 0 1 8.500 6H23l-4 5-4-5h2.300A6 6 0 0 0 7 8.700L5 6.500A9 9 0 0 1 12 3zM5 10l4 5H6.700A6 6 0 0 0 17 15.300l2 2.200A9 9 0 0 1 3.500 15H1z"/></svg><span>ดูร่างหุ่น</span></button>
     <div id="lkInfo"><h1 id="lkName"></h1><p id="lkAbout"></p><dl id="lkStat"></dl></div><ul id="lkArms"></ul><button class="lkArrow" id="lkPrev" aria-label="คันก่อนหน้า"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l3 3-5 5 5 5-3 3-8-8z"/></svg></button><button class="lkArrow" id="lkNext" aria-label="คันถัดไป"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4L6 7l5 5-5 5 3 3 8-8z"/></svg></button><div id="lkThumbs"></div><button class="go" id="lkUse">ใช้คันนี้</button></section>
   <section id="lkSetup" class="lk" aria-label="ตั้งค่าการแข่ง"><div class="full" id="lkBack"></div><div id="lkDim"></div><div class="lkHead"><button class="lkBack" aria-label="กลับเมนู"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l3 3-5 5 5 5-3 3-8-8z"/></svg></button><h2>เลือกสนาม</h2></div><div id="lkTracks"></div>
-    <div class="lkOpt"><div><span id="lapL">รอบ</span><div id="lapPick" class="seg" role="group" aria-labelledby="lapL"></div></div><div><span id="lvL">คู่แข่ง</span><div id="lvPick" class="seg" role="group" aria-labelledby="lvL"></div></div><div><span>จูนรถ</span><button id="lkFit"><i id="lkFitI"></i><b id="lkFitT"></b></button></div></div><button id="start" class="go" disabled><span id="startT">กำลังโหลด</span></button></section>
+    <button id="lkItems">ของในสนาม</button><div class="lkOpt"><div><span id="lapL">รอบ</span><div id="lapPick" class="seg" role="group" aria-labelledby="lapL"></div></div><div><span id="lvL">คู่แข่ง</span><div id="lvPick" class="seg" role="group" aria-labelledby="lvL"></div></div><div><span>จูนรถ</span><button id="lkFit"><i id="lkFitI"></i><b id="lkFitT"></b></button></div></div><button id="start" class="go" disabled><span id="startT">กำลังโหลด</span></button></section>
   <section id="lkFitS" class="lk" aria-label="จูนรถ"><div class="full" id="fxBack"></div><div id="fxDim"></div><div class="lkHead"><button class="lkBack" aria-label="กลับเลือกสนาม"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l3 3-5 5 5 5-3 3-8-8z"/></svg></button><h2>จูนรถ</h2></div><div class="lkTop"><span class="nut lkCoins">0</span></div>
     <div id="fxLeft"><div id="fxTrack"></div><ul id="fxRivals"></ul></div><div id="fxMain"><div id="fxBarT"><div id="fxTabs" class="seg" role="tablist"><button role="tab">ตอนออกตัว</button><button role="tab">หลังเข้าพิต</button></div><button id="fxAuto">จัดให้อัตโนมัติ</button></div><div id="fxSlots"></div><div id="fxOpts"></div><p id="fxWhy" role="status"></p></div><button id="fxGo" class="go">ออกตัว</button></section>
   <div id="lkWipe"></div>
@@ -61,16 +72,17 @@
 <section id="tune" hidden aria-labelledby="tuneName"><div id="tuneDrag" aria-hidden="true"></div><div id="tuneTop"><button id="tuneBack">กลับ</button><h2 id="tuneName"></h2></div><button id="tuneBot">ดูร่างหุ่น</button>
   <div id="tunePanel"><div id="tuneTabs" role="tablist" aria-label="หมวดแต่งรถ"></div><div id="tuneBody"></div><div id="tuneFoot"><span class="nut" id="tuneCoins">0</span><button id="buy" class="go" hidden><span id="buyT"></span></button></div></div></section>
 <section id="res" hidden aria-labelledby="resT"><h2 id="resT"></h2><ol id="resL"></ol><div id="resS"></div><p id="resR"></p><p id="resF" hidden></p><p id="resA" hidden></p><div class="row"><button id="garage2">เมนูหลัก</button><button id="again2" class="go">แข่งอีกครั้ง</button></div></section>
-<section id="sheet" class="over" hidden aria-labelledby="sheetT"><div class="box"><h2 id="sheetT">หยุดพัก</h2><ul id="rules" aria-label="สีบอกท่า"></ul><button id="resume" class="go">แข่งต่อ</button><div class="row"><button id="again">เริ่มใหม่</button><button id="relearn">ฝึกท่าใหม่</button><button id="garage">กลับเมนู</button><button id="set2">ตั้งค่า</button><button id="quit2">ออกจากเกม</button></div></div></section>
+<section id="sheet" class="over" hidden aria-labelledby="sheetT"><div class="box"><h2 id="sheetT">หยุดพัก</h2><ul id="rules" aria-label="สีบอกท่า"></ul><button id="resume" class="go">แข่งต่อ</button><div class="row"><button id="again">เริ่มใหม่</button><button id="relearn">ฝึกท่าใหม่</button><button id="garage">กลับเมนู</button><button id="set2">ตั้งค่า</button><button id="ctlEdit2">จัดปุ่ม</button><button id="book2">คู่มือของ</button><button id="quit2">ออกจากเกม</button></div></div></section>
 <section id="settings" class="over" role="dialog" aria-modal="true" aria-labelledby="setT" hidden>
   <div class="box"><h2 id="setT">ตั้งค่า</h2>
+  <div id="ctlRow"><div id="ctlPick" class="seg3" role="group" aria-label="แบบปุ่มบังคับ"></div><button id="ctlEdit">จัดปุ่มเอง</button><button id="ctlKeys">เปลี่ยนปุ่มคีย์บอร์ด</button></div>
   <div class="opts">
     <div><span id="l11">ความดุของคู่แข่ง</span><button id="lvB" aria-describedby="l11"></button></div>
     <div><span id="l2">ระยะกล้อง</span><button id="cam" aria-describedby="l2"></button></div>
     <div><span id="l8">กล้องเปลี่ยนมุมเอง</span><button id="auto" aria-describedby="l8"></button></div>
     <div><span id="l10">กระจกมองหลัง</span><button id="mirB" aria-describedby="l10"></button></div>
     <div><span id="l9">จอสั่นตอนปะทะ</span><button id="shk" aria-describedby="l9"></button></div>
-    <div id="rowSens"><span id="l3">ความไวการลากและปัด</span><button id="sens" aria-describedby="l3"></button></div>
+    <div id="rowSens"><span id="l3">ความไวการเลี้ยว</span><button id="sens" aria-describedby="l3"></button></div>
     <div><span id="l1">คุณภาพภาพ</span><button id="qual" aria-describedby="l1"></button></div>
     <div><span id="l4">เสียงเกม</span><button id="snd" aria-describedby="l4"></button></div>
     <div><span id="l5">เพลง</span><button id="mus" aria-describedby="l5"></button></div>
@@ -79,7 +91,6 @@
     <div><span id="l13">ตัวเลขความลื่น</span><button id="fpsB" aria-describedby="l13"></button></div>
     <div id="rowFull"><span id="l7">เต็มจอ</span><button id="full" aria-describedby="l7"></button></div>
   </div>
-  <div class="how keys"><p><kbd>←</kbd> <kbd>→</kbd> ขับซ้ายขวา กดสองทีพุ่งหลบ</p><p><kbd>C</kbd> ค้างเพื่อมองหลัง</p><p><kbd>↑</kbd> กระโดด <kbd>↓</kbd> สไลด์</p><p><kbd>F</kbd> ท่าประจำคัน กดรัวได้</p><p><kbd>J</kbd> <kbd>K</kbd> อาวุธ</p><p><kbd>N</kbd> ค้างเพื่อใช้ไนตรัส</p><p><kbd>Space</kbd> แปลงร่างและไม้ตาย</p></div>
   <div class="row"><button id="done" class="on">เสร็จแล้ว</button><button id="install" hidden>ติดตั้งลงเครื่อง</button><button id="quit3">ออกจากเกม</button></div></div>
 </section>
 <button id="set3" hidden></button>
@@ -91,6 +102,6 @@
 <div id="toast" role="status"></div>
 <p id="fail" role="alert" hidden></p>
 <script src="lib/three.min.js"></script>
-<script src="core.js"></script><script src="path.js"></script><script src="view.js"></script><script src="models.js"></script><script src="fx.js"></script><script src="world.js"></script><script src="kitchen.js"></script><script src="sound.js"></script><script src="song.js"></script><script src="kitfx.js"></script><script src="meta.js"></script><script src="help.js"></script><script src="gear.js"></script><script src="live.js"></script><script src="run.js"></script><script src="arms.js"></script><script src="tricks.js"></script><script src="cars.js"></script><script src="cars2.js"></script><script src="cars3.js"></script><script src="cars4.js"></script><script src="market.js"></script><script src="toys.js"></script><script src="drive.js"></script><script src="foe.js"></script><script src="feel.js"></script><script src="tune.js"></script><script src="main.js"></script><script src="garage.js"></script><script src="app.js"></script><script src="lobby.js"></script>
+<script src="core.js"></script><script src="path.js"></script><script src="view.js"></script><script src="look.js"></script><script src="models.js"></script><script src="fx.js"></script><script src="world.js"></script><script src="kitchen.js"></script><script src="sound.js"></script><script src="song.js"></script><script src="kitfx.js"></script><script src="meta.js"></script><script src="help.js"></script><script src="gear.js"></script><script src="live.js"></script><script src="run.js"></script><script src="arms.js"></script><script src="tricks.js"></script><script src="cars.js"></script><script src="cars2.js"></script><script src="cars3.js"></script><script src="cars4.js"></script><script src="market.js"></script><script src="toys.js"></script><script src="ruin.js"></script><script src="bench.js"></script><script src="beach.js"></script><script src="tank.js"></script><script src="loft.js"></script><script src="rain.js"></script><script src="drive.js"></script><script src="foe.js"></script><script src="feel.js"></script><script src="tune.js"></script><script src="main.js"></script><script src="garage.js"></script><script src="ctrl.js"></script><script src="guide.js"></script><script src="app.js"></script><script src="lobby.js"></script>
 </body>
 </html>

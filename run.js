@@ -64,7 +64,7 @@ function layOut(rail, v) {
 }
 const lessons = () => !profile.taught && !auto && state !== 'load' && !warming;
 const rolled = (e, d) => e.roll ? clamp(d - 3, 0, 130) * .5 : 0;                 // a barrel comes towards you and is at its own spot just when you are
-const layoutFor = lap => { const v = Math.min(2, Math.max(0, lap)); return LAYOUT[v] ||= Object.fromEntries(COURSE.all.map(R => [R.id, layOut(R, v)])); }, thingsOn = (rail, lap) => layoutFor(lap)[rail.id];
+const layoutFor = lap => { if (practice) return practiceRoad();  const v = Math.min(2, Math.max(0, lap)); return LAYOUT[v] ||= Object.fromEntries(COURSE.all.map(R => [R.id, layOut(R, v)])); }, thingsOn = (rail, lap) => layoutFor(lap)[rail.id];
 const TELL = `uniform float time; varying vec2 u, k;
 vec3 hue(float q){ return q < .5 ? vec3(.05, .42, 1.5) : q < 1.5 ? vec3(1.5, .95, .03) : q < 2.5 || q > 3.5 ? vec3(1.6, .06, .07) : vec3(.34, .37, .44); }
 float bx(vec2 p, vec2 b){ vec2 d = abs(p) - b; return max(d.x, d.y); }
@@ -84,9 +84,10 @@ function kitchenThings() {
   if (things.kpin) return; for (const n of 'kpin kspat krail ktom ktinb kcup kiron kmallet kpanb ktinr kpop kicicle kiceb krack kduck kfoam kburn'.split(' ')) addThing(n, n === 'krail' ? 5 : 16);
   const V = 'varying vec2 u; void main(){ u = uv; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.); }', P = [], T = [], X = []; for (let i = 0; i < 9; i++) { const a = i < 6 ? i / 6 * 6.283 : (i - 6) / 3 * 3.1416, r = i < 6 ? 1.2 : 0, w = i < 6 ? .85 : 1.7, h = i < 6 ? 2.2 : 3.2, cx = Math.cos(a) * r, cz = Math.sin(a) * r, tx = -Math.sin(a) * w, tz = Math.cos(a) * w, b = P.length / 3; P.push(cx - tx, .6, cz - tz, cx + tx, .6, cz + tz, cx + tx * .8, .6 + h, cz + tz * .8, cx - tx * .8, .6 + h, cz - tz * .8); T.push(0, 0, 1, 0, 1, 1, 0, 1); X.push(b, b + 1, b + 2, b, b + 2, b + 3); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(T, 2)); g.setIndex(X);
   addThing('gas', 16, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: { time: TIME, noise: NOISE }, vertexShader: V, fragmentShader: 'uniform float time; uniform sampler2D noise; varying vec2 u; void main(){ float n = texture2D(noise, vec2(u.x * .4, u.y * .4 - time * 1.4)).r, sd = 1. - pow(abs(u.x - .5) * 2., 2.), a = smoothstep(u.y * .95, u.y * .95 + .25, n * 1.1 * sd + .12), core = smoothstep(.5, 0., u.y) * sd; vec3 c = vec3(.05, .35, 1.6) * a * 1.3 + vec3(.5, .9, 1.5) * core * a + vec3(1.4, .5, .1) * a * smoothstep(.55, 1., u.y) * .8; gl_FragColor = vec4(c, clamp(a * .7, 0., .8)); }' }), g).renderOrder = 4;
-  addThing('flow', 14, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, uniforms: { time: TIME, noise: NOISE }, vertexShader: V, fragmentShader: 'uniform float time; uniform sampler2D noise; varying vec2 u; void main(){ float a = texture2D(noise, vec2(u.x * .35, u.y * .8 + time * .9)).r, b = texture2D(noise, vec2(u.x * .8 + .3, u.y * 1.7 + time * 1.5)).g, v = smoothstep(.09, 0., abs(a - .5)) + smoothstep(.07, 0., abs(b - .5)) * .7, e = smoothstep(.5, .36, abs(u.x - .5) + (a - .5) * .12) * smoothstep(0., .06, u.y) * smoothstep(1., .94, u.y), rim = smoothstep(.34, .42, abs(u.x - .5) + (a - .5) * .12); vec3 c = mix(vec3(.08, .55, .95), vec3(.35, .9, 1.1), b) + vec3(1.) * v * .8 + vec3(.9, 1., 1.) * rim * .7; gl_FragColor = vec4(c, e * .82); }' }), new THREE.PlaneGeometry(4.7, 1).rotateX(-Math.PI / 2).translate(0, .1, -.5));
 }
 function thingCrowds() {
+  const V = 'varying vec2 u; void main(){ u = uv; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.); }';
+  addThing('flow', 14, new THREE.ShaderMaterial({ side: THREE.DoubleSide, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, uniforms: { time: TIME, noise: NOISE }, vertexShader: V, fragmentShader: 'uniform float time; uniform sampler2D noise; varying vec2 u; void main(){ float a = texture2D(noise, vec2(u.x * .35, u.y * .8 + time * .9)).r, b = texture2D(noise, vec2(u.x * .8 + .3, u.y * 1.7 + time * 1.5)).g, v = smoothstep(.09, 0., abs(a - .5)) + smoothstep(.07, 0., abs(b - .5)) * .7, e = smoothstep(.5, .36, abs(u.x - .5) + (a - .5) * .12) * smoothstep(0., .06, u.y) * smoothstep(1., .94, u.y), rim = smoothstep(.34, .42, abs(u.x - .5) + (a - .5) * .12); vec3 c = mix(vec3(.08, .55, .95), vec3(.35, .9, 1.1), b) + vec3(1.) * v * .8 + vec3(.9, 1., 1.) * rim * .7; gl_FragColor = vec4(c, e * .82); }' }), new THREE.PlaneGeometry(4.7, 1).rotateX(-Math.PI / 2).translate(0, .1, -.5));
   helpKit(); liveThings(); gearKit(); shapeKit(); for (const k of KINDS) { addThing('g_' + k, 8); addThing('p_' + k, 6); } addThing('g_ring', 10); for (const [n, m] of [['h_pen', 8], ['h_rub', 8], ['h_glu', 8], ['h_bat', 26], ['h_nos', 8], ['h_spg', 8], ['h_ring', 34], ['h_bottle', 8]]) addThing(n, m);
   const k = kits.drone, g = restGeo(k).clone(), a = g.attributes.aMat.clone(); for (let i = 0; i < a.count; i++) a.setW(i, 1); g.setAttribute('aMat', a); const c = g.attributes.color.clone(); g.setAttribute('color', c); g.scale(1.15, 1.15, 1.15); KIT.drone = g;
   for (const [n, m] of [['nut', 120], ['itembox', 16], ['spring', 8], ['pencil', 16], ['tape', 12], ['ruler', 16], ['dice', 16], ['brick', 16], ['cone', 16], ['root', 16], ['stal', 16], ['crystalb', 16], ['cloudbar', 16], ['kitebar', 16], ['balloonb', 20], ['laserl', 16], ['laserh', 16], ['datab', 16], ['drone', 16], ['cell', 6], ['magnet', 6], ['shieldp', 6], ['turbo', 6], ['pendarch', 6], ['pendball', 6], ['stamp', 9], ['barrel', 9], ['limbo', 5], ['limbos', 5], ['grindr', 40], ['hoop', 12], ['weight', 14], ['wallb', 4]]) addThing(n, m);
@@ -192,7 +193,7 @@ const sparkle = (p, n, r, c = HOT, sp = 15) => { const v = r ? velo(r, .8) : V3(
 // ---- how hard the others are on the player: easy, normal, hard ------------------------------------------------------------------
 // Only one rival at a time gets leave to attack the player, then nobody does for a while. Whatever has no leave does no harm.
 let DIFF = clamp(store.get('diff', 0) | 0, 0, 2); const lvl = a => a[DIFF], setDiff = d => { DIFF = d; store.set('diff', d); };
-const mayHit = r => me.t > lvl([12, 9, 6]) && me.t > me.menace && !BOSS && !(me.safe > 0) && !learning() && !(r.stun > 0) && !racers.some(o => o !== r && o.lic > me.t);
+const mayHit = r => !practice && me.t > lvl([12, 9, 6]) && me.t > me.menace && !BOSS && !(me.safe > 0) && !learning() && !(r.stun > 0) && !racers.some(o => o !== r && o.lic > me.t);
 const letHit = (r, t = 3.4) => { r.lic = me.t + t; me.menace = me.t + t * .5 + lvl([5.2, 2.7, 1]) * (!me.lap ? 1.4 : me.lap === LAPS - 1 ? .8 : 1) * (.8 + Math.random() * .4); };
 const spares = r => !mine(r) && !(r.lic > me.t); let trapHit = false;
 const lineUp2 = (r, go) => { letHit(r); r.aim = { t: lvl([1.25, 1.05, .85]), x: me.x, set: DIFF < 2, wide: !go && wideShot(r), go }; if (DIFF < 2) beep(1500, 1500, .07, .2, 'square'); };
@@ -260,7 +261,7 @@ function debris(p, e, r) { const g = KIT[e.t === 'bug' ? 'drone' : e.k]; if (!g)
 const through2 = r => r.dash > 0 || r.ult, cuts = r => powerful(r) || r.boost > 0 || r.draftB > 0 || r.rush > 0, breaks = (r, e) => hardE(e) ? through2(r) || r.full > 0 : r.full > 0 ? true : e.t === 'wall' ? r.robotT > 0 || r.ult : e.t === 'block' || e.t === 'bug' ? cuts(r) || has(r, 'bld') : powerful(r);
 const powerful = r => r.robotT > 0 || r.dash > 0 || r.shield > 0 && r.id === 'sila' || r.ult;
 const SAFE = new Set(['pad', 'box', 'spring', 'orb', 'rail', 'hoop', 'wet', 'help', 'tower', 'gear']);
-function touch(r, dt) {
+function touch(r, dt) { if (practice && !mine(r)) return;            // on the practice road everything is left for the player
   const human = mine(r), L = thingsOn(r.rail, r.lap), ds = r.v * dt; let i = 0, n = L.length, lo = r.s - 6; while (i < n) { const m = (i + n) >> 1; L[m].s < lo ? i = m + 1 : n = m; }
   if (r.lap > 0 && r.h < .1 && !r.air && r.rail.hole(r.s)) { r.h = .1; r.vh = 25; r.air = true; if (!r.safe) { bump(r, 'hole'); } }
   for (; i < L.length; i++) { const e = L[i], d = e.s - r.s; if (d > 5) break; if (e.dead > clock || e.sec && !sees(r)) continue; const side = Math.abs(e.x - r.x), hit = d < 2.2 && d > -ds - 1.6; if (e.t === 'tower') { if (hit && side < (r.trick ? 6.4 : 3.6)) topple(r, e); continue; }
@@ -269,10 +270,10 @@ function touch(r, dt) {
     if (e.t === 'gear') { gearTouch(r, e, side); continue; }
     if (e.t === 'help') { if (Math.abs((e.h || 0) - r.h) < 3.4) { e.dead = clock + (e.kind === 'bat' ? 1.2 : 2.5); if (human || Math.random() < .6) helpUse(r, e.kind); } continue; }
     if (e.t === 'orb') { if (r.h < 4.4) { powerUp(r, e.kind); e.dead = clock + 6; } continue; }
-    if (e.t === 'wet') { if (r.h < 1.2) { done(); r.slick = Math.max(r.slick, e.len / 70 + .15); if (human) { hiss(1500, .45, .4, 0, 1); gain(4); if (!profile.seen.wet) { profile.seen.wet = 1; pop('น้ำไหล เร็วขึ้นแต่ลื่น!'); } } if (away(r, me) < 90) burst(pos(r, .3), 16, HDR(0xbff4ff, 1.7), 9, { up: 7, vx: r.tan.x * 40, vz: r.tan.z * 40 }); } continue; }
+    if (e.t === 'wet') { if (r.h < 1.2) { done(); r.slick = Math.max(r.slick, e.len / 70 + .15); if (human) { learn('wet'); hiss(1500, .45, .4, 0, 1); gain(4); if (!profile.seen.wet) { profile.seen.wet = 1; pop('น้ำไหล เร็วขึ้นแต่ลื่น!'); } } if (away(r, me) < 90) burst(pos(r, .3), 16, HDR(0xbff4ff, 1.7), 9, { up: 7, vx: r.tan.x * 40, vz: r.tan.z * 40 }); } continue; }
     if (e.k === 'kburn' && !lit(e)) continue;
     if (fitTouch(r, e, done)) continue;
-    if (e.t === 'rail') { done(); r.railQ = e; continue; }
+    if (human && GUIDED.has(e.t) && r.h < 12) learn(e.t); if (e.t === 'rail') { done(); r.railQ = e; continue; }
     if (e.t === 'hoop') { done(); if (Math.abs(e.h - 1 - r.h) < 4.4) { boost(r, .7, 26); if (human) { gain(7); combo('ลอดห่วง'); beep(700, 1500, .16, .14, 'triangle'); ringOn(r, 5, HDR(0xffd23a, 2)); } } continue; }
     if (e.t === 'stamp' && (e.up ?? stampUp(e)) > r.h + 2.6) { if (human && !e.near && r.h < 1) { e.near = true; gain(8); combo('รอดค้อน'); } done(); continue; }
     if (e.t === 'box') { if (r.items.length < 2) give(r); else if (human) gain(8); e.dead = clock + 2.2; if (human) { boxSound(); sparkle(pos(r, 2), 18, r, HDR(0x8fe8ff, 2.5), 12); } }
@@ -295,12 +296,12 @@ function bump(r, e) { if (r.shield > 0) { r.shield = 0; r.safe = .6; if (mine(r)
 function through(r) { if (!mine(r)) return; flash(1.4, 0x9fe8ff); quake(.5); warpSound(); snapCam(); buzz(60); me.trail.forEach(t => t.clear()); }
 function crossLine(r) {
   if (r.lap > 0) r.laps.push(r.t - r.laps.reduce((a, b) => a + b, 0)); if (r.lap >= LAPS) { r.done = r.t; r.place = racers.filter(o => o.done && o !== r && o.done <= r.t).length + 1; r.items = []; if (mine(r)) finish(); return; }
-  if (mine(r)) { if (r.lap === LAPS - 1 && LAPS > 1) { pop('รอบสุดท้าย!', true); fanfare(); later(1.3, () => pop('ทางดาวตกเปิดแล้ว!', true)); } else pop(`รอบ ${r.lap + 1}`, true); if (r.lap === 1) later(LAPS === 2 ? 2.6 : 1.3, () => pop('ระวัง สะพานขาด!')); }
+  if (mine(r) && !practice) { if (r.lap === LAPS - 1 && LAPS > 1) { pop('รอบสุดท้าย!', true); fanfare(); later(1.3, () => pop('ทางดาวตกเปิดแล้ว!', true)); } else pop(`รอบ ${r.lap + 1}`, true); if (r.lap === 1) later(LAPS === 2 ? 2.6 : 1.3, () => pop('ระวัง สะพานขาด!')); }
 }
 
 // ---- how the others think ------------------------------------------------------------------------------------------------
 // Rivals fight in a pack around the player: each has its own place in it that drifts over time, and the pull eases off near the finish so that a lead still counts.
-function pace(r) { const rank = r.ai.rank ?? .5, end = clamp((me.prog / (COURSE.total * LAPS) - .86) / .1, 0, 1), spot = isFoe(r) ? 22 + Math.sin(clock * .21) * 34 : rank * 95 - 62 + hard() * 14 + Math.sin(clock * (.13 + rank * .07) + rank * 17) * 48 + (r.edgeV || 0), e = me.prog + spot - r.prog; return (.96 + rank * .04 + hard() * .012) * (1 + clamp(e / 240, -.17, .85 - end * .45)); }
+function pace(r) { if (practice) return 1 + clamp((me.prog + 26 + racers.indexOf(r) * 22 - r.prog) / 120, -.3, .6); const rank = r.ai.rank ?? .5, end = clamp((me.prog / (COURSE.total * LAPS) - .86) / .1, 0, 1), spot = isFoe(r) ? 22 + Math.sin(clock * .21) * 34 : rank * 95 - 62 + hard() * 14 + Math.sin(clock * (.13 + rank * .07) + rank * 17) * 48 + (r.edgeV || 0), e = me.prog + spot - r.prog; return (.96 + rank * .04 + hard() * .012) * (1 + clamp(e / 240, -.17, .85 - end * .45)); }
 const hard = () => clamp(profile.cups / 400, 0, 3);
 function think(r, dt) {
   if (r === me && auto && !r.done && r.energy >= 100 && (r.robotT <= 0 || r.robotT < 7 && front(r, 160).length || r.robotT < 3)) transform();
