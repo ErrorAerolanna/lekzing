@@ -42,7 +42,7 @@ const FIT = {
 const PRIZE = { garden: ['tyre', 'lug'], counter: ['item', 'prop'], stove: ['item', 'fire'], fridge: ['tyre', 'spike'], talad: ['item', 'wing'], wat: ['item', 'lamp'], nam: ['cog', 'top'], block: ['item', 'mag'], train: ['ride', 'high'], claw: ['roll', 'push'] }, KITPRICE = 300;
 const wonAt = (k, v) => Object.keys(PRIZE).find(t => PRIZE[t][0] === k && PRIZE[t][1] === v), haveFit = (k, v) => !wonAt(k, v) || !!(profile.kit ||= {})[k + v];
 // the ground each car is at home on
-const HOME = { vayu: 'dry', asani: 'dry', plerng: 'dry', sila: 'rough', hemant: 'ice', ngao: 'dry', payak: 'rough', kwang: 'rough', naga: 'wet', paksa: 'dry', daohang: 'ice', chang: 'rough', takatan: 'rough', kwad: 'ice', tao: 'wet', tuk: 'wet', sib: 'rough', itim: 'ice', tak: 'rough', tub: 'dry', kob: 'wet', wan: 'wet', lan: 'rough', khang: 'ice', phlu: 'dry', ding: 'dry' };
+const HOME = { vayu: 'dry', asani: 'dry', plerng: 'dry', sila: 'rough', hemant: 'ice', ngao: 'dry', payak: 'rough', kwang: 'rough', naga: 'wet', paksa: 'dry', daohang: 'ice', chang: 'rough', takatan: 'rough', kwad: 'ice', tao: 'wet', tuk: 'wet', sib: 'rough', itim: 'ice', tak: 'rough', tub: 'dry', kob: 'wet', wan: 'wet', lan: 'rough', khang: 'ice', phlu: 'dry', ding: 'dry', sai: 'rough', pu: 'rough', sub: 'wet', phaen: 'dry', hoi: 'wet', muek: 'wet', sawan: 'rough', rom: 'wet', pak: 'wet', jan: 'ice', talap: 'dry', hook: 'dry', klong: 'ice', ka: 'wet', kabong: 'rough', mee: 'rough', chalam: 'wet', dao: 'dry', dinso: 'dry', rotfai: 'rough' };
 
 // ---- what a course asks for ------------------------------------------------------------------------------------------------
 // Worked out from the roads themselves. Every stage counts once; where there are several ways, each counts for its share.
